@@ -1,45 +1,35 @@
 {
-  "name": "zero-skills-precision-systems",
-  "version": "1.0.0",
-  "aesthetic": "Technical Telemetry / Architectural Blueprint (Dark Canvas + Hairline Rules)",
-  "color": {
-    "bgCanvas": "#0B0F14",
-    "bgSurface": "#121821",
-    "bgElevated": "#17202C",
-    "borderHairline": "#232D3B",
-    "borderStrong": "#334155",
-    "textPrimary": "#E6EDF3",
-    "textSecondary": "#9FB0C3",
-    "textMuted": "#6E7F91",
-    "accentPrimary": "#14B8A6",
-    "accentInfo": "#0EA5E9",
-    "accentWarning": "#F59E0B",
-    "accentDanger": "#EF4444",
-    "accentSuccess": "#10B981"
+  "name": "zero-skills-adaptive-minimal",
+  "version": "2.0.0",
+  "aesthetic": "Minimal Adaptive GitHub (Transparent Light/Dark Masthead + Monochrome 0d1117 Badges + Terminal Demo Box)",
+  "themes": {
+    "light": {
+      "bgPage": "transparent",
+      "emblemBg": "#0D1117",
+      "emblemStroke": "#30363D",
+      "textPrimary": "#0F172A",
+      "textSecondary": "#475569",
+      "accentTeal": "#0F766E",
+      "accentSky": "#0284C7",
+      "accentDanger": "#DC2626"
+    },
+    "dark": {
+      "bgPage": "transparent",
+      "emblemBg": "#0D1117",
+      "emblemStroke": "#30363D",
+      "textPrimary": "#F0F6FC",
+      "textSecondary": "#8B949E",
+      "accentTeal": "#14B8A6",
+      "accentSky": "#38BDF8",
+      "accentDanger": "#EF4444"
+    }
+  },
+  "badges": {
+    "surface": "#0D1117",
+    "style": "flat-square"
   },
   "typography": {
     "fontDisplay": "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
-    "fontMono": "'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-    "scale": {
-      "hero": "36px",
-      "h2": "20px",
-      "h3": "15px",
-      "body": "14px",
-      "caption": "12px",
-      "micro": "11px"
-    }
-  },
-  "spacing": {
-    "unit": "4px",
-    "xs": "8px",
-    "sm": "12px",
-    "md": "16px",
-    "lg": "24px",
-    "xl": "32px"
-  },
-  "radius": {
-    "card": "6px",
-    "badge": "3px",
-    "pill": "4px"
+    "fontMono": "'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
   }
 }
