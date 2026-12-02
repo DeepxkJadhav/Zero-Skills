@@ -1,24 +1,10 @@
-<div align="center">
-
 # ZERO
 
-### Objective intelligence. Evidence-led decisions.
-
-*A modular cognitive framework for reasoning, practical skills, and disciplined improvement.*
-
-<br />
-
-`CORE RULES` &nbsp;·&nbsp; `COGNITION` &nbsp;·&nbsp; `SKILLS` &nbsp;·&nbsp; `GOVERNANCE`
-
-</div>
-
----
+A modular cognitive framework for context-aware reasoning, practical skills, and evaluated improvement.
 
 ## What is ZERO?
 
-ZERO is a model-independent framework for making AI behaviour more deliberate, consistent, and verifiable.
-
-It brings together clear reasoning, context awareness, practical skills, controlled tool use, and learning from evaluated experience — without treating human-like behaviour as proof of human-level intelligence.
+ZERO is a model-independent framework for making AI behaviour more deliberate, consistent, and verifiable. It brings together structured reasoning, context awareness, practical skills, controlled tool use, and learning from evaluated experience. Treating cognitive patterns as an engineering structure does not imply human-level intelligence.
 
 ## How it works
 
@@ -32,11 +18,11 @@ flowchart TD
     F --> B
 ```
 
-Each stage has a defined role. Actions are checked against the core rules; results are evaluated before they become reusable knowledge.
+Each stage has a defined role. Core rules govern every action, and results are evaluated before they become reusable knowledge.
 
 ## Cognitive dimensions
 
-ZERO considers the dimensions relevant to a task — not as personality scores, but as lenses for better decisions.
+ZERO selects only the dimensions relevant to a task to guide analysis and decisions, without scoring personality traits.
 
 | Dimension | Focus |
 |:--|:--|
@@ -52,13 +38,7 @@ ZERO considers the dimensions relevant to a task — not as personality scores, 
 
 ## Practical skills
 
-The goal is capability, not a larger collection of prompts.
-
-ZERO is designed to work with focused, reusable skills for activities such as:
-
-**Research · Problem solving · Design · Programming · Debugging · Data analysis · Planning · Communication · Testing · Tool creation**
-
-A skill should define when to use it, what it needs, how it works, how success is checked, and how failures are handled.
+ZERO relies on focused, reusable skills across research, problem solving, design, programming, debugging, data analysis, planning, communication, testing, and tool creation. Each skill defines when to use it, what inputs it needs, how it runs, how results are checked, and how failures are handled.
 
 ## Architecture
 
@@ -70,27 +50,19 @@ A skill should define when to use it, what it needs, how it works, how success i
 | `tests/` | Evaluation cases and evidence |
 | `harness/` | Validation, governance, and reporting |
 
-**Core principle:** dependencies flow outward. A skill, tool, or platform binding may add capability; it must not weaken a core rule.
+Dependencies flow outward. A skill, tool, or platform binding can add capability while leaving every core rule intact.
 
 ## Design principles
 
-- **Evidence before assertion.** Separate facts, inferences, and unknowns.
-- **Reason before action.** Compare options, constraints, and consequences.
-- **Capability over imitation.** Skills must perform real work, not merely describe it.
-- **Verify before learning.** An untested result is not a proven procedure.
-- **Autonomy with boundaries.** Tool use and consequential actions remain permission-aware.
-- **Improve without drift.** Changes are tested, traceable, and reversible.
+- Separate facts, inferences, and unknowns, and ground claims in evidence.
+- Compare options, constraints, and consequences before taking action.
+- Build skills that carry out executable work and produce verifiable outputs.
+- Test and verify results before promoting them into reusable procedures.
+- Restrict tool use and consequential actions to explicit permission boundaries.
+- Keep updates tested, traceable, and reversible so core rules hold.
 
 ## Project status
 
-The foundational specification and repository structure are in place. Operational validation is still in progress; the current pilot has not passed its tested cases.
+The foundational specification and repository structure are in place. Operational validation is still in progress, and the current pilot has not passed its tested cases.
 
 See [`harness/PILOT.md`](harness/PILOT.md), [`harness/GAPS.md`](harness/GAPS.md), and [`harness/GOVERNANCE.md`](harness/GOVERNANCE.md) for the validation record and governance process.
-
----
-
-<div align="center">
-
-**ZERO**  ·  *Clarity in thought. Discipline in action.*
-
-</div>
