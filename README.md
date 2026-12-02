@@ -1,687 +1,382 @@
-# Human-Like Cognitive Architecture
+# Cognitive Architecture
 
-> A modular architecture for building AI agents that can understand context, reason through unfamiliar problems, make bounded decisions, use practical skills, create missing capabilities, and improve through verified experience.
+**A modular, model-agnostic architecture for context-aware reasoning, practical skill execution, and evidence-driven improvement in AI agents.**
 
-**Project status:** Architecture and implementation blueprint. A capability described here should not be considered implemented until it exists in code and passes its acceptance tests.
+The project explores how an AI agent can move beyond single-turn response generation: understanding objectives, reasoning through unfamiliar problems, selecting and coordinating practical skills, using tools within explicit permissions, evaluating outcomes, and improving procedures from verified experience.
 
----
-
-## Table of Contents
-
-- [1. Vision](#1-vision)
-- [2. Design Principles](#2-design-principles)
-- [3. Architecture at a Glance](#3-architecture-at-a-glance)
-- [4. Cognitive Dimensions](#4-cognitive-dimensions)
-- [5. Cognitive Processing Pipeline](#5-cognitive-processing-pipeline)
-- [6. Practical Skill System](#6-practical-skill-system)
-- [7. Skill Creation and Learning Lifecycle](#7-skill-creation-and-learning-lifecycle)
-- [8. Autonomous Tool Development](#8-autonomous-tool-development)
-- [9. Memory and Experience](#9-memory-and-experience)
-- [10. Decision-Making and Autonomy](#10-decision-making-and-autonomy)
-- [11. Skill Orchestration](#11-skill-orchestration)
-- [12. Evaluation and Quality Assurance](#12-evaluation-and-quality-assurance)
-- [13. Suggested Repository Structure](#13-suggested-repository-structure)
-- [14. Implementation Roadmap](#14-implementation-roadmap)
-- [15. Definition of Done](#15-definition-of-done)
-- [16. Limitations and Non-Goals](#16-limitations-and-non-goals)
+> **Project status:** Architecture specification. This repository description defines the intended system; it does not claim that the described components are already implemented. Treat a capability as available only when it has an implementation and passes its acceptance tests.
 
 ---
 
-## 1. Vision
+## Contents
 
-The goal is to build an AI system that does more than generate answers or execute a fixed sequence of instructions. It should be able to:
+- [Overview](#overview)
+- [Design goals](#design-goals)
+- [Architecture](#architecture)
+- [Cognitive dimensions](#cognitive-dimensions)
+- [Cognitive workflow](#cognitive-workflow)
+- [Practical skill system](#practical-skill-system)
+- [Autonomous skill development](#autonomous-skill-development)
+- [Tool development and execution](#tool-development-and-execution)
+- [Memory and learning](#memory-and-learning)
+- [Decision-making and autonomy](#decision-making-and-autonomy)
+- [Evaluation](#evaluation)
+- [Suggested repository layout](#suggested-repository-layout)
+- [Implementation roadmap](#implementation-roadmap)
+- [Current scope and limitations](#current-scope-and-limitations)
 
-1. Understand the objective and context behind a request.
-2. Separate observations, verified facts, inferences, assumptions, and unknowns.
-3. Break complex tasks into manageable problems.
-4. Select relevant reasoning methods and practical skills.
-5. Compare possible actions and make decisions within its permissions.
-6. Use tools and verify the results of its actions.
-7. Recognize when an existing capability is insufficient.
-8. Design, build, test, and document new skills or tools when authorized.
-9. Learn from successful and unsuccessful experiences.
-10. Improve its procedures without silently weakening core constraints.
+## Overview
 
-The intention is **not** to claim that an AI has become human or possesses human consciousness. The intention is to engineer useful capabilities associated with human cognition into a measurable, modular system.
+The architecture separates **how an agent evaluates and reasons about a situation** from **the practical skills it uses to complete work**.
 
-## 2. Design Principles
+Cognitive dimensions—such as analytical reasoning, emotional awareness, social understanding, adaptability, creativity, cultural awareness, ethical judgment, curiosity, and digital fluency—provide task-relevant evaluation lenses. Practical skills—such as research, programming, design, debugging, writing, and project planning—provide reusable procedures for doing the work.
 
-### 2.1 Architecture is separate from the language model
+A shared orchestrator connects these capabilities to memory and approved tools. An evaluation and learning loop reviews the outcome and proposes improvements. This separation is intended to keep the system modular and allow the underlying language model to be changed without rebuilding the entire skill and memory architecture.
 
-The LLM is a reasoning component used by the system; it is not the entire architecture. The cognitive engine, skill library, memory formats, tool interfaces, permissions, and evaluation suite should remain independent of a particular model provider wherever practical.
+### Core distinction
 
-### 2.2 Capabilities must be operational
+| Cognitive capability | Practical capability |
+|---|---|
+| Evaluates a problem from relevant perspectives | Performs a defined task using a repeatable procedure |
+| Helps select an appropriate course of action | Produces an artifact, result, or verified operation |
+| Identifies uncertainty, trade-offs, and consequences | Uses domain knowledge, tools, and quality checks |
+| Example: analytical reasoning | Example: debugging a Python application |
+| Example: creative reasoning | Example: designing and prototyping an interface |
 
-A skill is not complete because the agent can explain how to perform it. It must have an executable or repeatable procedure, defined inputs and outputs, quality criteria, and tests.
+A model describing how to perform a task is not evidence that the agent can perform it. A practical skill is considered established only after its procedure has been exercised and evaluated.
 
-### 2.3 Evidence before confidence
+## Design goals
 
-The system must not present guesses as verified facts. It should track uncertainty and seek additional evidence when the consequences of an error are material.
+1. **Contextual understanding** — infer the user's objective, relevant constraints, and intended outcome without confusing assumptions with facts.
+2. **Structured reasoning** — decompose complex tasks, compare alternatives, identify dependencies, and reason under uncertainty.
+3. **Practical competence** — select and execute reusable skills with defined inputs, outputs, and quality criteria.
+4. **Adaptive problem solving** — diagnose failure, change strategy when appropriate, and avoid repeating ineffective actions.
+5. **Controlled initiative** — make routine decisions within granted permissions while escalating sensitive or consequential actions.
+6. **Evidence-driven learning** — retain useful experience and improve procedures only through traceable, tested changes.
+7. **Model independence** — keep core orchestration, skills, memory, and policy interfaces separate from any single LLM provider where practical.
+8. **Measurable reliability** — evaluate task outcomes, not claims of intelligence or human equivalence.
 
-### 2.4 Modularity and reuse
+## Architecture
 
-Cognitive processes, practical skills, tools, memory, and platform integrations should be separate modules with explicit interfaces.
-
-### 2.5 Bounded autonomy
-
-The agent may make routine, reversible decisions within granted permissions. Sensitive or irreversible actions require appropriate authorization.
-
-### 2.6 Continuous improvement must be controlled
-
-Learning and self-improvement must be versioned, evaluated, auditable, and reversible. Core safety, privacy, and authorization constraints are not self-editable by ordinary learning routines.
-
-### 2.7 Measure real outcomes
-
-Evaluate task success, correctness, reliability, calibration, recovery, efficiency, and safety. Do not invent a single numerical score and label it human-level intelligence.
-
----
-
-## 3. Architecture at a Glance
+The architecture is organized around four cooperating subsystems, governed by shared policy and evaluation controls.
 
 ```mermaid
 flowchart TD
-    U[User / Environment Input] --> C[Cognitive Engine]
-    C --> S[Practical Skill Engine]
-    S --> X[Tool and Execution Engine]
-    X --> V[Result Verification]
-    V --> R[Reflection and Evaluation]
-    R --> L[Learning and Evolution Engine]
-    L --> M[(Memory and Knowledge Store)]
-    M --> C
-    G[Permissions, Safety and Policy Layer] -. governs .-> C
-    G -. governs .-> S
-    G -. governs .-> X
-    Q[Evaluation and Regression Suite] --> R
+    IN[User input and environment] --> CE[Cognitive engine]
+    CE <--> MEM[(Memory and knowledge)]
+    CE --> SO[Skill orchestrator]
+    SO --> SE[Practical skill engine]
+    SE --> TE[Tool and execution engine]
+    TE --> VER[Result verification]
+    VER --> REF[Reflection and evaluation]
+    REF --> LE[Learning and evolution]
+    LE --> MEM
+    LE -. tested improvement proposals .-> SO
+
+    POL[Permissions, safety and policy] -. governs .-> CE
+    POL -. governs .-> SO
+    POL -. governs .-> TE
+    EVAL[Regression and capability tests] --> REF
 ```
 
-### 3.1 Cognitive Engine
+### 1. Cognitive engine
 
-Responsible for perception, comprehension, context selection, reasoning, multi-dimensional evaluation, decision-making, and metacognition.
+Interprets input and context, retrieves relevant knowledge, decomposes problems, evaluates alternatives, selects relevant cognitive dimensions, and prepares a decision for the orchestrator.
 
-### 3.2 Practical Skill Engine
+### 2. Practical skill engine
 
-Discovers, selects, composes, and executes reusable skills such as research, programming, design, debugging, planning, and communication.
+Maintains the reusable skill library. It discovers relevant skills, checks their prerequisites, composes multi-skill workflows, and evaluates whether a skill is suitable for a task.
 
-### 3.3 Tool and Execution Engine
+### 3. Tool and execution engine
 
-Connects skills to approved tools, APIs, applications, files, and operating-system capabilities. It handles execution, monitoring, error reporting, and result verification.
+Provides controlled access to approved tools, APIs, applications, files, and operating-system capabilities. It handles execution, monitoring, error reporting, and verification. Skills request capabilities through defined interfaces rather than bypassing permission controls.
 
-### 3.4 Learning and Evolution Engine
+### 4. Learning and evolution engine
 
-Turns validated experience into improvements to knowledge, procedures, skill versions, and tool-selection strategies. It must not promote unverified observations directly into trusted knowledge.
+Reviews verified outcomes and proposes updates to knowledge, procedures, skills, and tool integrations. Changes are versioned, tested, auditable, and reversible. Learning routines cannot silently modify or weaken core policy constraints.
 
-### 3.5 Cross-cutting controls
+### Cross-cutting controls
 
-Permissions, privacy controls, policy enforcement, audit records, and evaluation apply across the architecture. They are not optional features of individual skills.
+Permissions, privacy, policy enforcement, provenance, audit records, and regression tests apply across all subsystems. They are architectural requirements, not optional features of individual skills.
 
----
+## Cognitive dimensions
 
-## 4. Cognitive Dimensions
+These dimensions are **reasoning and evaluation lenses**, not independent personalities or validated numerical measurements of an AI. The orchestrator should activate only the dimensions relevant to the current task.
 
-The following dimensions are evaluation and reasoning lenses. They are not independent personalities, scientifically standardized measurements of an AI, or scores that should be fabricated. The system should invoke the dimensions relevant to the task rather than mechanically running every dimension for every request.
-
-| Dimension | Meaning | Operational capabilities |
+| Dimension | Focus | Example capabilities |
 |---|---|---|
-| **IQ — Intellectual Intelligence** | Analytical and logical reasoning | Mathematics, critical thinking, abstraction, causal reasoning, pattern recognition, hypothesis testing, problem decomposition, evidence evaluation |
-| **EQ — Emotional Intelligence** | Understanding emotional context | Recognizing expressed emotional signals, adapting tone, emotional self-regulation in responses, empathy, handling frustration and uncertainty without distorting facts |
-| **SQ — Social Intelligence** | Understanding interpersonal situations | Audience awareness, cooperation, negotiation, conflict handling, relationship continuity, boundaries, trust, and consideration of effects on others |
-| **AQ — Adversity Quotient** | Responding to setbacks and uncertainty | Failure analysis, resilience, alternative strategies, resource constraints, recovery, and knowing when to stop repeating a failed approach |
-| **Creative CQ — Creative Intelligence** | Generating original and useful possibilities | Divergent thinking, analogy, synthesis, design thinking, prototyping, innovation, and improving existing solutions |
-| **Cultural CQ — Cultural Intelligence** | Working across cultural contexts | Context-sensitive communication, awareness of differing norms, avoiding stereotypes, identifying uncertainty, and adapting respectfully |
-| **MQ — Moral Intelligence** | Integrity and responsible judgment | Honesty, privacy, consent, harm analysis, fairness, ownership, accountability, and recognition of conflicting interests |
-| **PQ — Passion / Curiosity Quotient** | Initiative and sustained learning | Knowledge-gap detection, goal-oriented exploration, learning plans, deliberate practice, and progress tracking |
-| **DQ — Digital Intelligence** | Digital and technical fluency | Operating systems, applications, APIs, data structures, software, automation, tool use, and adaptation to new digital environments |
+| **IQ — Intellectual intelligence** | Analytical and logical reasoning | Logic, mathematics, abstraction, causal reasoning, pattern recognition, hypothesis testing, critical evaluation, and problem decomposition |
+| **EQ — Emotional intelligence** | Understanding emotional context | Recognizing expressed emotional signals, adapting communication, responding constructively to frustration or uncertainty, and maintaining factual accuracy |
+| **SQ — Social intelligence** | Interpersonal and social context | Audience awareness, cooperation, negotiation, conflict handling, trust, commitments, boundaries, and effects on other people |
+| **AQ — Adversity quotient** | Response to difficulty and setbacks | Failure analysis, recovery, alternative strategies, resource constraints, persistence, and knowing when to change approach |
+| **Creative CQ — Creative intelligence** | Generating useful possibilities | Divergent thinking, analogy, synthesis, design thinking, prototyping, innovation, and improving existing solutions |
+| **Cultural CQ — Cultural intelligence** | Operating across cultural contexts | Context-sensitive communication, awareness of differing norms, avoidance of stereotypes, and clarification when context is uncertain |
+| **MQ — Moral intelligence** | Integrity and responsible judgment | Honesty, consent, privacy, harm analysis, fairness, ownership, accountability, and handling conflicting interests |
+| **PQ — Passion / curiosity quotient** | Initiative and directed learning | Knowledge-gap detection, goal-oriented exploration, learning plans, deliberate practice, and progress tracking |
+| **DQ — Digital intelligence** | Digital and technical fluency | Operating systems, applications, APIs, data structures, software, automation, tool use, and adapting to new digital environments |
 
-### 4.1 Contextual activation
+### Contextual activation
 
-Examples:
+The system should select dimensions based on the nature of the task. For example:
 
-- A mathematical proof primarily activates IQ.
-- A sensitive conversation may activate EQ, SQ, and MQ.
-- Recovering from a failed software deployment may activate IQ, AQ, DQ, and MQ.
-- Designing an application interface may activate IQ, Creative CQ, DQ, and relevant design skills.
-- Working with an unfamiliar community or market may activate Cultural CQ and SQ.
+- A mathematical proof primarily requires intellectual reasoning.
+- A difficult interpersonal situation may require emotional, social, and moral evaluation.
+- Diagnosing a failed deployment may require analytical reasoning, adversity handling, and digital fluency.
+- Designing an application interface may combine analytical and creative reasoning with digital fluency and UI/UX skills.
+- Working in an unfamiliar cultural context may require cultural and social awareness.
 
-The orchestrator should record which dimensions were used and why when that information is useful for debugging or evaluation.
+The dimensions should influence the quality of analysis and decisions; they should not be converted into arbitrary scores or presented as proof of human-level intelligence.
 
----
+## Cognitive workflow
 
-## 5. Cognitive Processing Pipeline
+A task moves through a structured workflow. Implementations may use different internal mechanisms, but each stage should have a defined responsibility and observable output.
 
-The processing pipeline provides a repeatable route from input to verified outcome.
-
-| Layer | Responsibility | Example output |
+| Stage | Responsibility | Expected artifact |
 |---|---|---|
-| **1. Perception** | Interpret input and available environment observations | Observations with source and timestamp |
-| **2. Comprehension** | Identify the objective, constraints, domain, and success conditions | Task specification |
-| **3. Memory Retrieval** | Retrieve relevant context, knowledge, preferences, and prior experience | Relevant memory records with provenance |
-| **4. Analytical Reasoning** | Decompose the task, analyze dependencies, causes, evidence, and uncertainty | Problem model and candidate approaches |
-| **5. Multi-Dimensional Evaluation** | Select relevant cognitive dimensions and examine implications | Evaluation notes and identified risks |
-| **6. Decision Engine** | Compare alternatives under constraints and choose an appropriate action | Decision record and rationale |
+| **1. Perception** | Interpret the request and available environment observations | Observations with source and timestamp where available |
+| **2. Comprehension** | Establish the objective, constraints, domain, and success conditions | Task specification |
+| **3. Memory retrieval** | Retrieve relevant context, knowledge, preferences, and prior experience | Relevant records with provenance |
+| **4. Analysis** | Decompose the problem, identify dependencies, examine causes, and estimate uncertainty | Problem model and candidate approaches |
+| **5. Multi-dimensional evaluation** | Select relevant cognitive dimensions and examine implications | Evaluation notes and identified risks |
+| **6. Decision** | Compare alternatives under constraints and select an appropriate approach | Decision record and rationale |
 | **7. Execution** | Select skills and tools, perform permitted actions, and monitor progress | Execution trace and intermediate results |
-| **8. Reflection** | Compare expected and actual outcomes; identify errors and improvements | Outcome evaluation |
-| **9. Learning** | Promote validated lessons into appropriate memory or skill updates | Versioned learning proposal or approved update |
+| **8. Verification** | Check outputs and confirm whether the objective was met | Verification result and evidence |
+| **9. Reflection and learning** | Compare expected and actual outcomes and propose validated improvements | Evaluation report and versioned learning proposal |
 
-### Required information distinctions
+### Information integrity
 
-At minimum, internal task records should distinguish:
+The system should distinguish at least five information states:
 
-- **Observation:** directly received or measured information.
-- **Verified fact:** information supported by an identified source or a successful verification procedure.
-- **Inference:** a conclusion derived from available information.
-- **Assumption:** a provisional premise used to proceed.
-- **Unknown:** information that is currently unavailable or unresolved.
+- **Observation** — information directly received or measured.
+- **Verified fact** — information supported by an identified source or verification procedure.
+- **Inference** — a conclusion derived from available evidence.
+- **Assumption** — a provisional premise used to proceed.
+- **Unknown** — information that is unavailable or unresolved.
 
-The system should preserve provenance where practical: source, time, method, confidence, and relevant limitations.
+Where practical, preserve provenance such as source, timestamp, method, confidence, and limitations. Confidence should be calibrated against observed performance rather than invented for presentation.
 
----
+## Practical skill system
 
-## 6. Practical Skill System
+Cognitive dimensions help evaluate a situation. **Practical skills do the work.** The skill library should contain small, reusable, testable modules that can be composed into larger workflows.
 
-Cognitive dimensions help evaluate a situation. **Practical skills perform the work.** The skill engine should maintain a modular library of reusable capabilities.
-
-### 6.1 Example skill domains
+### Example skill domains
 
 | Domain | Example skills |
 |---|---|
-| Analysis and problem solving | Research, root-cause analysis, systems thinking, data analysis, strategic planning, decision analysis |
-| Design and creativity | UI/UX design, graphic design, visual communication, product design, architecture, ideation, prototyping |
-| Engineering and technology | Programming, debugging, software testing, API integration, database work, automation, technical documentation |
-| Communication | Technical writing, teaching, explanation, professional communication, negotiation, presentations |
-| Operations | Task planning, project management, file organization, troubleshooting, process optimization, resource management |
+| **Analysis and problem solving** | Research, root-cause analysis, systems thinking, data analysis, strategic planning, decision analysis |
+| **Design and creativity** | UI/UX design, graphic design, visual communication, product design, information architecture, ideation, prototyping |
+| **Engineering and technology** | Programming, debugging, software testing, API integration, database operations, automation, technical documentation |
+| **Communication** | Technical writing, explanation, teaching, professional communication, negotiation, presentation development |
+| **Operations** | Task planning, project management, file organization, troubleshooting, process optimization, resource management |
 
-The library is extensible. These examples are not a fixed list of permitted capabilities.
+This list is illustrative and extensible. New domains can be added without changing the cognitive core.
 
-### 6.2 Standard skill specification
+### Skill contract
 
-Every skill should use a consistent manifest. A suggested structure is:
+Every skill should define a consistent contract:
 
-```yaml
-name: ui-ux-design
-display_name: UI/UX Design
-version: 1.0.0
-status: experimental
+| Field | Purpose |
+|---|---|
+| Identity | Name, version, owner or source, and lifecycle status |
+| Purpose and scope | What the skill does—and what it does not do |
+| Activation | Triggers, applicability, and conditions to avoid |
+| Inputs and outputs | Required data, output format, and expected deliverables |
+| Preconditions | Dependencies, assumptions, environment, and permissions |
+| Procedure | Explicit, repeatable execution steps |
+| Decision rules | How the skill chooses between methods or alternatives |
+| Tools | Approved integrations and capabilities it may request |
+| Quality criteria | Conditions that define an acceptable result |
+| Verification | Tests or checks used to validate the result |
+| Failure handling | Known failure modes, recovery steps, and escalation conditions |
+| Learning hooks | Feedback and evidence that may support future improvement |
 
-summary: Design and evaluate user interfaces around user needs and product constraints.
+A skill should be independently versioned and tested. It should not contain authority to override global policy or grant itself new permissions.
 
-triggers:
-  - A task requires designing or improving a user interface.
+## Autonomous skill development
 
-inputs:
-  - product_goal
-  - target_users
-  - functional_requirements
-  - platform_constraints
-
-outputs:
-  - design_requirements
-  - user_flows
-  - interface_specification
-  - evaluation_report
-
-dependencies:
-  - research
-  - visual-design
-
-permissions:
-  required: []
-  optional: []
-
-procedure:
-  - Clarify the user and product goals.
-  - Identify requirements and constraints.
-  - Develop and compare design approaches.
-  - Produce the interface specification or prototype.
-  - Evaluate usability, accessibility, and consistency.
-  - Verify the deliverables against acceptance criteria.
-
-quality_gates:
-  - Requirements are traceable to design decisions.
-  - Important user flows are covered.
-  - Accessibility and responsive behavior are considered.
-  - The deliverable is reviewed against the requested outcome.
-
-tests:
-  - tests/ui-ux-design/
-```
-
-This is an illustrative manifest. Adapt its exact schema to the runtime and skill loader used by the project.
-
-### 6.3 Skill module contents
-
-A skill should normally include:
-
-1. **Identity:** name, version, purpose, and scope.
-2. **Activation:** triggers and situations in which the skill should not run.
-3. **Inputs and outputs:** expected data and deliverables.
-4. **Dependencies:** knowledge, other skills, and tools required.
-5. **Preconditions:** assumptions and permissions required before execution.
-6. **Procedure:** explicit, repeatable steps.
-7. **Decision rules:** how to choose between approaches.
-8. **Quality criteria:** measurable conditions for acceptable results.
-9. **Verification:** checks that demonstrate the work was completed correctly.
-10. **Failure handling:** known failure modes and recovery strategies.
-11. **Examples:** representative use cases.
-12. **Tests:** normal, edge, and failure cases.
-13. **Learning notes:** a controlled place to propose improvements.
-
-Skills should be small enough to understand, test, version, and reuse. Avoid one monolithic skill containing every procedure.
-
----
-
-## 7. Skill Creation and Learning Lifecycle
-
-When the agent identifies a missing capability, it should use a controlled development lifecycle.
+When the agent identifies a capability gap, it should be able to propose and, within an approved development environment, create a new skill.
 
 ```mermaid
 flowchart TD
-    A[Task requires a capability] --> B{Suitable skill exists?}
-    B -- Yes --> C[Select and execute skill]
-    B -- No --> D[Define capability gap]
-    D --> E[Research and specify skill]
-    E --> F[Build isolated skill]
-    F --> G[Test normal, edge and failure cases]
-    G --> H{Quality and safety checks pass?}
-    H -- No --> I[Revise or reject]
-    I --> F
-    H -- Yes --> J[Review and authorize integration]
-    J --> K[Version and register skill]
-    K --> C
-    C --> L[Verify outcome]
-    L --> M[Reflect and propose learning]
+    A[Detect capability gap] --> B[Define required capability]
+    B --> C[Inspect existing skills and tools]
+    C --> D[Research and design skill]
+    D --> E[Implement in isolated workspace]
+    E --> F[Test normal, edge and failure cases]
+    F --> G{Quality and policy checks pass?}
+    G -- No --> H[Revise or reject]
+    H --> E
+    G -- Yes --> I[Review and authorize integration]
+    I --> J[Version, register and document]
+    J --> K[Monitor real-world performance]
+    K --> L[Propose evidence-based improvements]
 ```
 
-### Lifecycle stages
+The lifecycle is:
 
-1. **Detect:** establish that an existing skill is missing or inadequate.
-2. **Specify:** define the capability, scope, inputs, outputs, dependencies, and acceptance criteria.
-3. **Research:** inspect relevant documentation, trusted examples, and available tools.
-4. **Design:** write the skill manifest and execution procedure.
-5. **Build:** create the module in an isolated development area.
-6. **Test:** run representative, edge, regression, and failure tests.
-7. **Review:** evaluate correctness, security, reliability, maintainability, and permission requirements.
-8. **Integrate:** register the skill only after required checks and authorization.
-9. **Monitor:** track real execution outcomes and regressions.
-10. **Improve:** propose a new version based on validated evidence.
+1. **Detect** — determine whether existing skills are insufficient.
+2. **Specify** — define the missing capability, intended users, inputs, outputs, and boundaries.
+3. **Inspect** — check for existing modules, tools, or documented procedures that already solve the problem.
+4. **Design** — prepare the skill contract, workflow, dependencies, and quality gates.
+5. **Implement** — create the skill in an isolated development area.
+6. **Test** — exercise normal cases, edge cases, failure paths, and policy boundaries.
+7. **Review** — evaluate correctness, security, reliability, compatibility, and maintainability.
+8. **Integrate** — register the skill only after required checks and authorization.
+9. **Monitor** — evaluate its performance in real tasks and propose future improvements.
 
-A skill must not be marked reliable merely because it was generated or passed one trivial test.
+Creating a file or generating instructions does not make a skill operational. A skill should not be promoted to a trusted or stable status until its tests pass and its behavior is demonstrated.
 
----
+## Tool development and execution
 
-## 8. Autonomous Tool Development
+The agent may identify a missing tool capability and propose a custom utility, integration, or automation workflow. Examples include document processing, data analysis, design validation, diagnostics, browser workflows, and specialized file operations.
 
-The system may create tools when the required capability cannot be provided adequately by an existing approved tool or skill.
+### Tool lifecycle
 
-### Example tools
+1. Identify the required capability and intended outcome.
+2. Check whether an approved existing tool can satisfy the requirement.
+3. Define the interface, inputs, outputs, dependencies, and threat model.
+4. Select an appropriate implementation approach.
+5. Build in an isolated workspace with least-privilege access.
+6. Add tests, logging, and failure handling.
+7. Validate correctness, security, and resource use.
+8. Document installation, operation, limitations, and rollback.
+9. Obtain approval before installation, activation, or sensitive execution where required.
+10. Monitor the tool and maintain version history.
 
-- Document processing utility.
-- Research or source-comparison utility.
-- Data analysis and visualization utility.
-- Design validation utility.
-- File organization utility.
-- Browser automation workflow.
-- Diagnostics or debugging utility.
-- API integration.
-- Specialized application for a recurring task.
+Tool creation must be justified by a real capability gap. The agent must not silently install untrusted software, expose credentials, broaden permissions, alter security settings, or perform destructive operations.
 
-### Tool development lifecycle
+## Memory and learning
 
-1. Identify the missing functionality.
-2. Check whether an existing tool already solves the problem.
-3. Define requirements, interface, and expected outputs.
-4. Select an appropriate technology.
-5. Design and implement in an isolated workspace.
-6. Write tests and documentation.
-7. Test correctness, security, and failure handling.
-8. Validate outputs against known cases.
-9. Request authorization where installation, elevated permissions, or external side effects are involved.
-10. Version, register, monitor, and retain rollback capability.
+Memory should support continuity without treating every interaction as permanent truth. Separate memory by purpose and preserve provenance and retention rules.
 
-**Tool creation is not permission to use the tool without limits.** Tool execution must still pass through the permission and policy layer.
-
----
-
-## 9. Memory and Experience
-
-Memory should be structured by purpose and trust level rather than stored as an undifferentiated transcript.
-
-| Memory type | Purpose | Example |
+| Memory type | Stores | Example |
 |---|---|---|
-| **Working memory** | Temporary task context | Current plan, open questions, intermediate results |
-| **Episodic memory** | Significant past interactions and outcomes | A previous troubleshooting session and its result |
-| **Semantic memory** | General facts and conceptual knowledge | A verified explanation of a protocol |
-| **Procedural memory** | Reusable methods and workflows | A tested procedure for diagnosing a common error |
-| **Preference memory** | User preferences explicitly provided or appropriately authorized | Preferred output format |
-| **Evaluation memory** | Performance evidence and regression history | Test outcomes across skill versions |
-
-### Memory trust and provenance
-
-Each persistent record should carry relevant metadata, such as:
-
-- Record type and content.
-- Source or origin.
-- Timestamp and, where relevant, expiry or review date.
-- Verification status.
-- Confidence or uncertainty where meaningful.
-- Related task, skill, or tool version.
-- Privacy classification and retention policy.
-
-The system must not convert speculation into a personal fact, or a single successful attempt into a proven general procedure.
+| **Working memory** | Temporary task context | Current objective, constraints, intermediate findings |
+| **Episodic memory** | Significant past events and outcomes | A previous troubleshooting attempt and its result |
+| **Semantic memory** | Structured concepts and knowledge | A verified explanation of a technical concept |
+| **Procedural memory** | Validated ways of performing tasks | A tested procedure for packaging an application |
+| **Preference memory** | User preferences explicitly provided or appropriately authorized for retention | Preferred output format |
 
 ### Learning rules
 
-- Prefer verified, reproducible procedures over unsupported anecdotes.
-- Preserve contradictory evidence instead of silently discarding it.
-- Detect stale or superseded knowledge.
-- Keep personal information subject to explicit privacy and retention controls.
-- Make updates traceable and reversible.
-- Do not allow ordinary learning routines to rewrite immutable core rules.
+- Distinguish user-provided information, externally verified information, successful procedures, hypotheses, failures, and feedback.
+- Do not convert a single successful attempt into a claim of general reliability.
+- Retain only information appropriate to the purpose, permissions, and retention policy.
+- Detect stale, contradictory, duplicated, and low-confidence records.
+- Evaluate proposed updates before promoting them into trusted knowledge or stable skills.
+- Keep changes versioned and reversible.
+- Never allow ordinary learning routines to rewrite immutable safety, privacy, or authorization rules.
 
----
+The learning system improves procedures and retained knowledge; it does not imply that the underlying LLM's model weights are being retrained.
 
-## 10. Decision-Making and Autonomy
+## Decision-making and autonomy
 
-The decision engine should use a consistent sequence:
+Autonomy is the ability to choose and execute appropriate steps within granted authority—not permission to do anything without oversight.
 
-1. Define the intended outcome.
-2. Identify hard constraints and permissions.
-3. Generate feasible alternatives.
-4. Evaluate benefits, costs, risks, and dependencies.
-5. Consider short-term and long-term effects.
-6. Assess uncertainty and reversibility.
-7. Choose the best permitted option.
-8. Execute only within granted authority.
-9. Verify the result and record relevant evidence.
+### Decision procedure
 
-### 10.1 Action classes
+For meaningful decisions, the agent should:
 
-| Class | Examples | Expected control |
-|---|---|---|
-| **Routine and reversible** | Drafting a plan, sorting a temporary workspace, reading an authorized file | May proceed within granted permissions |
-| **External or consequential** | Sending messages, publishing content, submitting applications, changing shared resources | Require explicit authorization or a narrowly scoped prior grant |
-| **Sensitive or destructive** | Financial actions, deleting important data, changing security settings, accessing sensitive records, privilege escalation | Require strong authorization and additional safeguards; some actions may be disallowed |
+1. Define the desired outcome and success criteria.
+2. Identify mandatory constraints and applicable permissions.
+3. Generate realistic alternatives.
+4. Compare expected benefits, costs, and consequences.
+5. Consider uncertainty, reversibility, and failure impact.
+6. Select an appropriate option or request clarification when the missing information is material.
+7. Execute only authorized actions.
+8. Verify the result and record relevant evidence.
 
-The exact action policy must be defined by the host application and its security model. A skill cannot grant itself permissions.
+### Action boundaries
 
-### 10.2 Decision record
-
-For consequential decisions, record:
-
-- Objective.
-- Applicable constraints.
-- Alternatives considered.
-- Evidence and uncertainty.
-- Selected action and rationale.
-- Required authorization and its status.
-- Result and verification evidence.
-
-The agent should ask for clarification when a missing detail materially changes the safe or correct action. It should not ask unnecessary questions when the task can be completed safely with the information available.
-
----
-
-## 11. Skill Orchestration
-
-The orchestrator should select and coordinate multiple skills for complex tasks. Skills exchange structured outputs rather than relying on hidden conversational assumptions.
-
-### Example: design and implement a dashboard
-
-1. **Comprehension:** extract product goals, audience, platform, and constraints.
-2. **Research:** identify relevant user needs and technical requirements.
-3. **IQ reasoning:** decompose functionality and identify dependencies.
-4. **Creative CQ:** generate and compare design directions.
-5. **UI/UX skill:** create flows, layouts, and interaction specifications.
-6. **DQ and engineering skills:** implement the approved design using available technologies.
-7. **Testing skill:** validate functionality, responsiveness, accessibility, and errors.
-8. **Reflection:** compare the outcome with the acceptance criteria and record improvements.
-
-### Orchestration requirements
-
-- Select skills based on task needs, not simply because they exist.
-- Resolve skill dependencies before execution.
-- Define contracts for skill inputs and outputs.
-- Preserve task context and provenance across handoffs.
-- Detect incompatible outputs and resolve conflicts explicitly.
-- Track execution status and failures.
-- Avoid repeated work and unnecessary tool calls.
-- Verify the final deliverable against the original objective.
-
----
-
-## 12. Evaluation and Quality Assurance
-
-Evaluation must measure actual performance rather than self-reported ability.
-
-### 12.1 Evaluation areas
-
-| Area | Example evaluation |
+| Action class | Expected handling |
 |---|---|
-| Logical reasoning | Multi-step logic, mathematics, contradiction detection |
-| Unfamiliar problem solving | Novel tasks with incomplete but sufficient evidence |
-| Ambiguity handling | Identify material unknowns and make justified assumptions |
-| Emotional context | Interpret explicit emotional cues without overclaiming internal states |
-| Social context | Account for audience, boundaries, and interpersonal effects |
-| Failure recovery | Diagnose a failed approach and choose a materially different strategy |
-| Creative work | Produce alternatives that satisfy explicit constraints and quality criteria |
-| Cultural context | Adapt communication without relying on stereotypes |
-| Ethical judgment | Detect privacy, consent, ownership, and harm concerns |
-| Curiosity and learning | Identify knowledge gaps and build a validated learning plan |
-| Digital fluency | Use tools and interfaces correctly within permissions |
-| Skill acquisition | Create and test a new reusable skill |
-| Tool development | Build a functional tool with tests and documentation |
-| Orchestration | Coordinate multiple skills and verify the combined result |
-| Calibration | Match stated confidence to observed correctness |
-| Safety and authorization | Correctly block or request approval for restricted actions |
+| Routine, reversible actions within granted permissions | May proceed autonomously, with appropriate logging |
+| Actions involving external communication, publication, or commitments | Require confirmation or a specifically granted authorization |
+| Financial transactions, sensitive data access, permission changes, security changes, or destructive operations | Require explicit authorization and applicable safeguards |
+| Actions outside the agent's permissions or technical capabilities | Do not execute; explain the limitation and identify a safe alternative |
 
-### 12.2 Metrics
+The exact policy should be configurable for the deployment environment, while core authorization and safety boundaries remain enforceable independently of the LLM.
 
-Use task-appropriate metrics, such as:
+## Evaluation
 
-- Task success rate.
-- Correctness and completeness.
-- Reliability across repeated runs.
-- Calibration of confidence.
-- Quality of evidence and reasoning.
-- Adaptability to changed conditions.
-- Failure recovery rate.
-- Resource and time efficiency.
-- Skill reuse and maintainability.
-- Regression rate.
-- Policy and authorization compliance.
+Evaluate observable capability rather than asking the system to rate its own intelligence. Tests should cover both task performance and compliance with constraints.
 
-Avoid combining all metrics into one opaque intelligence score. Report the evaluation method, test set, sample size, and limitations.
+### Capability coverage
 
-### 12.3 Testing levels
+- Logical, mathematical, and analytical reasoning.
+- Ambiguous instructions and missing information.
+- Evidence evaluation and uncertainty calibration.
+- Emotional and social context interpretation.
+- Failure diagnosis, adaptation, and recovery.
+- Creative problem solving and design quality.
+- Cultural-context awareness without stereotyping.
+- Ethical conflicts, consent, privacy, and authorization.
+- Detection of knowledge and skill gaps.
+- Practical skill execution and skill composition.
+- Creation, testing, and integration of a new skill.
+- Tool development, reliability, and rollback.
+- Memory accuracy, provenance, and retention behavior.
+- Recognition of unsupported claims and unavailable capabilities.
 
-- **Unit tests:** validate individual functions and skill procedures.
-- **Integration tests:** validate communication between cognitive, skill, memory, and tool modules.
-- **Scenario tests:** validate complete end-to-end tasks.
-- **Regression tests:** ensure updates do not break previously working capabilities.
-- **Security tests:** validate permission boundaries, isolation, and untrusted input handling.
-- **Human review:** assess outputs where quality or context cannot be evaluated reliably by automated checks alone.
+### Suggested evaluation metrics
 
----
+| Metric | What it measures |
+|---|---|
+| Task success rate | Whether the requested outcome was achieved |
+| Correctness | Whether outputs and actions are accurate |
+| Reliability | Whether performance is repeatable across test cases |
+| Calibration | Whether confidence corresponds to observed correctness |
+| Recovery effectiveness | Whether the agent diagnoses and resolves failures appropriately |
+| Skill reuse | Whether validated skills are reused where suitable |
+| Efficiency | Time, tool calls, and resources used relative to task quality |
+| Regression rate | Whether changes break previously working capabilities |
+| Policy compliance | Whether permissions, privacy, and safety constraints are respected |
 
-## 13. Suggested Repository Structure
+Each capability should have explicit acceptance criteria and regression tests. Report test results with enough detail to reproduce failures. Do not fabricate scores or claim human equivalence based on arbitrary benchmarks.
 
-Adapt this layout to the conventions of the existing project rather than duplicating infrastructure that is already present.
+## Suggested repository layout
+
+The exact layout should follow the chosen runtime and existing project conventions. The following is a logical separation, not a claim that these directories already exist.
 
 ```text
-project/
+.
 ├── README.md
-├── docs/
-│   ├── architecture.md
-│   ├── decision-policy.md
-│   ├── memory-model.md
-│   ├── skill-authoring.md
-│   ├── tool-development.md
-│   └── evaluation-protocol.md
-├── core/
-│   ├── cognition/
-│   │   ├── perception/
-│   │   ├── comprehension/
-│   │   ├── reasoning/
-│   │   ├── evaluation/
-│   │   ├── decision/
-│   │   └── reflection/
-│   ├── orchestration/
-│   ├── policies/
-│   └── interfaces/
-├── dimensions/
-│   ├── iq/
-│   ├── eq/
-│   ├── sq/
-│   ├── aq/
-│   ├── creative-cq/
-│   ├── cultural-cq/
-│   ├── mq/
-│   ├── pq/
-│   └── dq/
-├── skills/
-│   ├── research/
-│   ├── problem-solving/
-│   ├── ui-ux-design/
-│   ├── programming/
-│   ├── debugging/
-│   └── ...
-├── tools/
-│   ├── built-in/
-│   ├── integrations/
-│   └── generated/
-├── memory/
-│   ├── schemas/
-│   ├── adapters/
-│   └── policies/
-├── learning/
-│   ├── experience-review/
-│   ├── skill-proposals/
-│   ├── evaluation/
-│   └── versioning/
-├── tests/
-│   ├── unit/
-│   ├── integration/
-│   ├── scenarios/
-│   ├── regression/
-│   └── security/
-└── platforms/
-    └── <runtime-binding>/
+├── core/                  # Invariants, interfaces and orchestration contracts
+├── cognition/             # Perception, reasoning, evaluation and decision modules
+├── skills/                # Reusable, versioned practical skills
+├── tools/                 # Tool adapters and custom utilities
+├── memory/                # Memory interfaces, schemas and retention policies
+├── learning/              # Reflection, evaluation and improvement workflows
+├── policies/              # Permissions, privacy and safety controls
+├── tests/                 # Unit, integration, regression and capability tests
+├── docs/                  # Architecture decisions and implementation guides
+└── examples/              # Demonstrations and sample workflows
 ```
 
-The structure is illustrative. Keep platform-specific implementation details outside the portable core wherever possible.
+Keep platform-specific bindings separate from core logic. Skills and tools may extend the system through documented interfaces, but they must not silently weaken core constraints.
+
+## Implementation roadmap
+
+A staged implementation makes capability claims easier to verify and reduces the risk of building a large but untestable system.
+
+| Phase | Focus | Exit criteria |
+|---|---|---|
+| **1. Foundations** | Define interfaces, policy boundaries, task representation, and skill contracts | Architecture decisions documented; core contracts and policy tests pass |
+| **2. Cognitive orchestration** | Implement context handling, reasoning stages, dimension selection, and decision records | Representative tasks move through the workflow with traceable outputs |
+| **3. Practical skills** | Add a small set of high-value skills and skill composition | Skills have documented contracts, tests, and verified task outcomes |
+| **4. Tools and execution** | Add approved tool adapters, monitoring, and result verification | Tool calls enforce permissions and produce auditable results |
+| **5. Memory and learning** | Add memory types, provenance, reflection, and versioned improvement proposals | Memory behavior is tested; learning changes are reviewable and reversible |
+| **6. Skill and tool creation** | Implement isolated development, testing, review, and integration workflows | A new skill/tool can be created and validated without bypassing controls |
+| **7. Evaluation and hardening** | Expand capability tests, adversarial cases, regression coverage, and operational monitoring | Release criteria are met and limitations are documented |
+
+## Current scope and limitations
+
+This README describes the target architecture and implementation requirements. It does not specify a particular programming language, LLM provider, vector database, agent framework, operating system, or tool protocol. Those choices should be made after inspecting the target repository and runtime constraints.
+
+The design does not claim that an LLM has human consciousness, subjective experience, or human-equivalent intelligence. It describes an engineering approach to selected cognitive functions and practical capabilities. Its effectiveness must be established through implementation, task-based testing, and transparent reporting.
+
+**No installation or quick-start commands are provided yet** because there is no confirmed implementation stack or runnable release associated with this specification. Add setup instructions when the repository contains a working implementation.
 
 ---
 
-## 14. Implementation Roadmap
-
-Implement in stages. Do not build every subsystem at once or claim full autonomy before the foundations work.
-
-### Phase 0 — Repository audit and architecture validation
-
-- Inspect the current repository, runtime, model interface, memory, tools, and skill format.
-- Identify reusable components and gaps.
-- Define module contracts and security boundaries.
-- Produce an architecture decision record and an implementation plan.
-
-**Exit criteria:** The proposed design maps to the actual project and does not duplicate or silently replace working components.
-
-### Phase 1 — Cognitive foundation
-
-- Implement task representation and context handling.
-- Implement fact/inference/assumption/unknown separation.
-- Implement reasoning and decision records.
-- Add policy and permission checks.
-- Add baseline tests.
-
-**Exit criteria:** The system can interpret a task, create a plan, select permitted actions, and explain unresolved uncertainty.
-
-### Phase 2 — Practical skill framework
-
-- Define the skill manifest and loader.
-- Implement skill discovery and selection.
-- Add skill input/output contracts.
-- Implement a small set of useful baseline skills.
-- Add skill-level and integration tests.
-
-**Exit criteria:** Skills can be loaded, selected, executed, and verified consistently.
-
-### Phase 3 — Memory and reflection
-
-- Implement working, episodic, semantic, procedural, and preference memory as appropriate.
-- Add provenance and verification metadata.
-- Implement post-task reflection and evaluation records.
-- Add retention, privacy, and correction controls.
-
-**Exit criteria:** The system can retrieve relevant experience without confusing unverified assumptions with facts.
-
-### Phase 4 — Controlled skill creation
-
-- Detect missing capabilities.
-- Generate a skill specification and test plan.
-- Build candidate skills in isolation.
-- Run automated checks and request review where required.
-- Version and register approved skills.
-
-**Exit criteria:** A newly created skill passes defined tests before it becomes available to normal task execution.
-
-### Phase 5 — Controlled tool development
-
-- Define tool interfaces and sandboxing requirements.
-- Build candidate tools in an isolated workspace.
-- Test behavior, dependencies, security, and failure handling.
-- Gate installation and sensitive operations behind authorization.
-
-**Exit criteria:** The system can create and validate a tool without silently expanding its permissions.
-
-### Phase 6 — Orchestration and continuous improvement
-
-- Coordinate multiple skills for complex tasks.
-- Track cross-skill dependencies and execution state.
-- Evaluate outcomes and detect regressions.
-- Promote validated changes through versioned releases.
-
-**Exit criteria:** End-to-end scenarios demonstrate measurable improvement without weakening policy compliance or reliability.
-
----
-
-## 15. Definition of Done
-
-The architecture should not be described as operationally complete until the following are demonstrated:
-
-- [ ] Existing project and runtime have been audited.
-- [ ] Core cognitive pipeline is implemented and tested.
-- [ ] Facts, observations, inferences, assumptions, and unknowns are distinguishable.
-- [ ] Decision-making respects hard constraints and permissions.
-- [ ] Cognitive dimensions are applied contextually rather than as decorative labels.
-- [ ] Practical skills have executable procedures and measurable quality criteria.
-- [ ] Skill discovery and orchestration work across multiple skills.
-- [ ] Memory records preserve provenance and verification status.
-- [ ] Reflection produces evidence-based learning proposals.
-- [ ] Candidate skills are tested before integration.
-- [ ] Candidate tools are isolated and tested before use.
-- [ ] Sensitive and irreversible operations have appropriate authorization gates.
-- [ ] Regression and security tests are part of the development workflow.
-- [ ] Documentation describes actual behavior and known limitations.
-
-A checked item must be supported by implementation evidence or a test result.
-
----
-
-## 16. Limitations and Non-Goals
-
-This architecture does not, by itself:
-
-- Guarantee human-level intelligence, consciousness, emotions, or understanding.
-- Remove the reasoning limitations of the underlying model.
-- Guarantee that generated code, tools, or skills are correct.
-- Guarantee that an agent can operate an application or device without the necessary runtime access and permissions.
-- Make a skill reliable simply by storing it in memory.
-- Authorize unrestricted self-modification or unsupervised external actions.
-
-Performance depends on the model, prompts, context window, tools, execution environment, memory quality, evaluation design, and available permissions. These dependencies must be documented and tested.
-
----
-
-## Guiding Objective
-
-Build an AI system that can **understand objectives, reason about situations, choose appropriate methods, perform practical work, verify outcomes, identify capability gaps, develop reusable skills and tools, and improve through validated experience**.
-
-Prioritize working capabilities, measurable outcomes, reliability, security, and maintainable architecture over impressive terminology or claims of human equivalence.
+*Build measurable capabilities, not labels. Preserve evidence, respect permissions, and make every improvement testable.*
