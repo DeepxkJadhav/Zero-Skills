@@ -1,0 +1,270 @@
+"""Layer 1-9 Integrated CognitiveEngine orchestrating understanding, reasoning, skills, execution, and reflection."""
+
+from __future__ import annotations
+
+import uuid
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from zero_skills.cognitive.decision import DecisionEngine
+from zero_skills.cognitive.metacognition import MetacognitionLayer
+from zero_skills.cognitive.perception import ComprehensionLayer, PerceptionLayer
+from zero_skills.cognitive.reasoning import AnalyticalAndMultiDimensionalLayer
+from zero_skills.core.backend import CognitiveBackend, LocalAnalyticalBackend
+from zero_skills.core.models import (
+    AttemptRecord,
+    CognitiveState,
+    ExecutionReport,
+)
+from zero_skills.core.permissions import PermissionGate
+from zero_skills.memory.manager import MemoryManager
+from zero_skills.memory.stores import MemoryProvenance
+from zero_skills.skills.orchestrator import SkillOrchestrator
+from zero_skills.skills.registry import SkillRegistry
+from zero_skills.skills.schema import SkillInput
+from zero_skills.tools.execution import ExecutionEngine
+from zero_skills.tools.registry import ToolRegistry
+
+
+class CognitiveEngine:
+    """Coordinates Layers 1-9 across cognitive dimensions, skills, tools, and memory."""
+
+    def __init__(
+        self,
+        workspace_root: Path,
+        memory: Optional[MemoryManager] = None,
+        permission_gate: Optional[PermissionGate] = None,
+        tool_registry: Optional[ToolRegistry] = None,
+        skill_registry: Optional[SkillRegistry] = None,
+        backend: Optional[CognitiveBackend] = None,
+    ) -> None:
+        self._root = Path(workspace_root).resolve()
+        self.memory = memory or MemoryManager()
+        self.permission_gate = permission_gate or PermissionGate(workspace_root=self._root)
+        self.tool_registry = tool_registry or ToolRegistry.with_builtins(workspace_root=self._root)
+        self.skill_registry = skill_registry or SkillRegistry.with_builtins()
+        self.backend: CognitiveBackend = backend or LocalAnalyticalBackend()
+        self.executor = ExecutionEngine(self.tool_registry, self.permission_gate, self.memory)
+        self.orchestrator = SkillOrchestrator(self.skill_registry, self.executor)
+
+        self._perception = PerceptionLayer()
+        self._comprehension = ComprehensionLayer()
+        self._reasoning = AnalyticalAndMultiDimensionalLayer(
+            workspace_root=self._root,
+            core_rules=self.permission_gate.core_rules,
+        )
+        self._decision = DecisionEngine(self.permission_gate, self.skill_registry)
+        self._metacognition = MetacognitionLayer()
+
+    def process(
+        self,
+        request_text: str,
+        context: Optional[Dict[str, Any]] = None,
+        attachments: Optional[List[str]] = None,
+        prior_attempts: Optional[List[AttemptRecord]] = None,
+        forced_dimensions: Optional[List[str]] = None,
+    ) -> CognitiveState:
+        """Execute full cognitive cycle (Layers 1-9) on an input request."""
+        task_id = f"task-{uuid.uuid4().hex[:8]}"
+        state = CognitiveState(
+            task_id=task_id,
+            request_text=request_text,
+            attempts=list(prior_attempts or []),
+        )
+        self.executor.reset_session_attempts(task_id=task_id)
+
+        # Layer 1: Perception & Context
+        state.perception = self._perception.perceive(
+            raw_input=request_text,
+            context=context,
+            attachments=attachments,
+        )
+        state.claims.extend(state.perception.observed_items)
+        state.claims.extend(state.perception.inferred_items)
+
+        # Layer 2: Comprehension
+        state.comprehension = self._comprehension.comprehend(state.perception)
+
+        # Layer 3: Memory & Experience retrieval
+        self.memory.working.set("active_task_id", task_id)
+        self.memory.working.set("objective", state.comprehension.objective)
+        state.memory_snapshot = self.memory.retrieve_for_task(
+            query=request_text,
+            domain=state.comprehension.domain,
+        )
+
+        # Layer 4 & 5: Analytical Reasoning & Selective Multi-Dimensional Evaluation
+        self._reasoning.analyze_and_evaluate(state, forced_dimensions=forced_dimensions)
+        facts = [f"{f['subject']} {f['predicate']} {f['object']}" for f in state.memory_snapshot.get("verified_facts", [])]
+        state.analysis["backend_info"] = self.backend.backend_info()
+        state.analysis["backend_hypotheses"] = self.backend.propose_hypotheses(request_text, facts)
+
+        # Layer 6: Decision Engine
+        state.decision = self._decision.decide(state)
+
+        # Layer 7: Execution (only if not abstained and autonomous permission granted)
+        state.execution = self._execute_decision(state, context or {})
+
+        # Layer 8: Reflection & Metacognition
+        state.reflection = self._metacognition.reflect(state)
+
+        # Layer 9: Record structured experience for learning & adaptation
+        self._record_learning_trace(state)
+
+        # Synthesize calibrated, tone-aware, grounded response text
+        state.response_text = self._compose_response(state)
+        return state
+
+    def _execute_decision(self, state: CognitiveState, context: Dict[str, Any]) -> ExecutionReport:
+        dec = state.decision
+        assert dec is not None
+        if dec.abstained or dec.selected_option is None:
+            return ExecutionReport(
+                success=False,
+                steps_executed=[],
+                outputs={},
+                verified=False,
+                verification_notes=[dec.abstention_reason or "Abstained"],
+            )
+
+        if dec.requires_approval:
+            # If user requested external comm, optionally prepare safe local draft without sending
+            outputs: Dict[str, Any] = {}
+            if "context-aware-communication" in dec.selected_option.required_skills:
+                draft_pipe = self.orchestrator.run_pipeline(
+                    ["context-aware-communication"],
+                    SkillInput(objective=state.request_text, context=self._enriched_context(state, context)),
+                )
+                if draft_pipe["success"]:
+                    outputs["draft"] = draft_pipe["final_artifacts"].get("context-aware-communication", {})
+            return ExecutionReport(
+                success=False,
+                steps_executed=[],
+                outputs=outputs,
+                verified=False,
+                verification_notes=[f"Paused for explicit user approval ({dec.permission_level})."],
+            )
+
+        selected = dec.selected_option
+        steps_executed: List[str] = []
+        outputs: Dict[str, Any] = {}
+        errors: List[str] = []
+        overall_ok = True
+
+        # Execute safe_math tool when selected (supports hybrid math + skills)
+        if "safe_math" in selected.required_tools:
+            math_evals = state.dimension_reports.get("IQ", {}).get("math_evaluations", [])
+            if math_evals:
+                expr = math_evals[0]["expression"]
+                tool_res = self.executor.run_tool("safe_math", {"expression": expr})
+                steps_executed.append(f"tool:safe_math({expr})")
+                outputs["safe_math"] = tool_res.output
+                if not tool_res.success:
+                    overall_ok = False
+                    if tool_res.error:
+                        errors.append(tool_res.error)
+
+        # Execute skill collaboration pipeline
+        if selected.required_skills:
+            pipe_res = self.orchestrator.run_pipeline(
+                skill_names=list(selected.required_skills),
+                initial_input=SkillInput(
+                    objective=state.request_text,
+                    context=self._enriched_context(state, context),
+                ),
+            )
+            steps_executed.extend(f"skill:{s['skill']}" for s in pipe_res["steps"])
+            outputs.update(pipe_res["final_artifacts"])
+            for s in pipe_res["steps"]:
+                out = s["output"]
+                if not out.success and out.error:
+                    errors.append(out.error)
+            if not pipe_res["success"]:
+                overall_ok = False
+
+        if steps_executed:
+            state.attempts.extend(self.executor.attempts)
+            return ExecutionReport(
+                success=overall_ok,
+                steps_executed=steps_executed,
+                outputs=outputs,
+                attempts=self.executor.attempts,
+                errors=errors,
+                verified=overall_ok,
+            )
+
+        return ExecutionReport(success=True, steps_executed=["direct_analysis"], outputs=outputs, verified=True)
+
+    def _enriched_context(self, state: CognitiveState, base_context: Dict[str, Any]) -> Dict[str, Any]:
+        enriched = dict(base_context)
+        if "EQ" in state.dimension_reports:
+            enriched["tone"] = state.dimension_reports["EQ"].get("tone_directive", "clear")
+        if "Cultural-CQ" in state.dimension_reports:
+            enriched["clarification_questions"] = state.dimension_reports["Cultural-CQ"].get(
+                "clarification_questions", []
+            )
+        if state.comprehension and state.comprehension.explicit_constraints and "constraints" not in enriched:
+            enriched["constraints"] = list(state.comprehension.explicit_constraints)
+        return enriched
+
+    def _record_learning_trace(self, state: CognitiveState) -> None:
+        domain = state.comprehension.domain if state.comprehension else "general"
+        success = bool(state.execution and state.execution.success)
+        lesson = "; ".join(state.reflection.retained_lessons) if state.reflection else ""
+        exp_id = self.memory.experience.record_experience(
+            task_id=state.task_id,
+            domain=domain,
+            summary=state.request_text[:140],
+            expected_outcome=state.decision.desired_outcome if state.decision else state.request_text,
+            actual_outcome=state.reflection.expected_vs_actual if state.reflection else "",
+            success=success,
+            provenance=MemoryProvenance.EXECUTED if success else MemoryProvenance.FAILED_ATTEMPT,
+            lesson=lesson,
+            metadata={"dimensions": state.active_dimensions},
+        )
+        state.learning_events.append({"experience_id": exp_id, "domain": domain, "success": success})
+
+    def _compose_response(self, state: CognitiveState) -> str:
+        dec = state.decision
+        assert dec is not None
+        lines: List[str] = []
+
+        if "EQ" in state.dimension_reports and state.dimension_reports["EQ"].get("expressed_signals"):
+            tone = state.dimension_reports["EQ"]["tone_directive"]
+            lines.append(f"[Tone calibration: {tone}]")
+
+        if dec.abstained:
+            lines.append(f"Clarification / Boundary Notice: {dec.abstention_reason}")
+            if state.comprehension and state.comprehension.ambiguities:
+                lines.append("Missing or ambiguous details: " + "; ".join(state.comprehension.ambiguities))
+            lines.append(f"Calibrated confidence: {dec.confidence:.2f}")
+            return "\n".join(lines)
+
+        if dec.requires_approval:
+            lines.append(
+                f"Approval Required ({dec.permission_level}): {dec.selected_option.description if dec.selected_option else ''}"
+            )
+            if state.execution and state.execution.outputs.get("draft"):
+                lines.append("Prepared Draft (not sent):\n" + state.execution.outputs["draft"].get("draft", ""))
+            return "\n".join(lines)
+
+        if state.execution and "safe_math" in state.execution.outputs:
+            res = state.execution.outputs["safe_math"]
+            lines.append(f"Verified Result: {res.get('expression')} = {res.get('result')}")
+
+        if state.execution and state.execution.outputs:
+            for key, val in state.execution.outputs.items():
+                if key == "safe_math":
+                    continue
+                lines.append(f"Skill Output [{key}]: keys={list(val.keys()) if isinstance(val, dict) else val}")
+
+        if "IQ" in state.dimension_reports and state.dimension_reports["IQ"].get("causal_warnings"):
+            lines.append("Causal Check: " + "; ".join(state.dimension_reports["IQ"]["causal_warnings"]))
+
+        if "Cultural-CQ" in state.dimension_reports:
+            cqs = state.dimension_reports["Cultural-CQ"].get("clarification_questions", [])
+            if cqs:
+                lines.append("Cultural/Locale Clarification: " + "; ".join(cqs))
+
+        lines.append(f"Decision Rationale: {dec.explanation}")
+        return "\n".join(lines)

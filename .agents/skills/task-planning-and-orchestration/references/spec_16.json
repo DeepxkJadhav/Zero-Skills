@@ -1,0 +1,59 @@
+{
+  "name": "task-planning-and-orchestration",
+  "purpose": "Plan multi-step workflows with resource checks, permission gates, and verification steps.",
+  "description_and_activation": "Operational planning skill. Activate when coordinating multi-stage work or selecting skill sequences.",
+  "required_knowledge": [
+    "Task sequencing",
+    "Permission boundaries",
+    "Verification gates"
+  ],
+  "required_inputs": [
+    "objective"
+  ],
+  "preconditions_and_dependencies": [
+    "Objective is provided"
+  ],
+  "execution_procedure": [
+    "Identify target deliverables and permission sensitivity.",
+    "Map sequential skill chain and required tools.",
+    "Attach verification and rollback checkpoints per stage."
+  ],
+  "available_tools": [
+    "workspace_inspect",
+    "environment_probe"
+  ],
+  "decision_rules": [
+    "Gate destructive or external stages behind explicit approval checkpoints"
+  ],
+  "quality_criteria": [
+    "Each step names inputs, outputs, and verification method"
+  ],
+  "verification_procedure": [
+    "Check plan steps cover execution and verification"
+  ],
+  "common_failure_cases": [
+    "Unordered flat checklist missing dependencies"
+  ],
+  "recovery_procedures": [
+    "Insert environment diagnostic step before execution"
+  ],
+  "learning_mechanisms": [
+    "Update procedural memory stats based on plan completion rate"
+  ],
+  "example_tasks": [
+    "Plan implementation and testing of a new module"
+  ],
+  "automated_tests": [
+    "tests/test_skills.py::TestPracticalSkillEngine"
+  ],
+  "domain": "operational",
+  "triggers": [
+    "plan",
+    "orchestrate",
+    "schedule",
+    "organize",
+    "workflow",
+    "roadmap"
+  ],
+  "version": 1
+}
