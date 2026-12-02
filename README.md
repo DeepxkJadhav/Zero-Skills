@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="docs/assets/cognitive-architecture-hero.jpg" alt="Cognitive Architecture — Modular Layered Equilibrium" width="100%" />
+</div>
+
 # Cognitive Architecture
 
 **A modular, model-agnostic architecture for context-aware reasoning, practical skill execution, and evidence-driven improvement in AI agents.**
