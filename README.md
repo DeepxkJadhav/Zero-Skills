@@ -1,10 +1,24 @@
+<div align="center">
+
 # ZERO
 
-A modular cognitive framework for context-aware reasoning, practical skills, and evaluated improvement.
+### Objective intelligence. Evidence-led decisions.
+
+*A modular cognitive framework for reasoning, practical skills, and disciplined improvement.*
+
+<br />
+
+`CORE RULES` &nbsp;·&nbsp; `COGNITION` &nbsp;·&nbsp; `SKILLS` &nbsp;·&nbsp; `GOVERNANCE`
+
+</div>
+
+---
 
 ## What is ZERO?
 
-ZERO is a model-independent framework for making AI behaviour more deliberate, consistent, and verifiable. It brings together structured reasoning, context awareness, practical skills, controlled tool use, and learning from evaluated experience. Treating cognitive patterns as an engineering structure does not imply human-level intelligence.
+ZERO is a model-independent framework for making AI behaviour more deliberate, consistent, and verifiable.
+
+It brings together structured reasoning, context awareness, practical skills, controlled tool use, and evaluated learning. Treating cognitive patterns as an engineering structure does not imply human-level intelligence.
 
 ## How it works
 
@@ -18,11 +32,11 @@ flowchart TD
     F --> B
 ```
 
-Each stage has a defined role. Core rules govern every action, and results are evaluated before they become reusable knowledge.
+Each stage has a defined role. Core rules govern every action, and results are evaluated before becoming reusable knowledge.
 
 ## Cognitive dimensions
 
-ZERO selects only the dimensions relevant to a task to guide analysis and decisions, without scoring personality traits.
+ZERO applies only the dimensions a task requires, using them as analytical lenses during decisions without scoring personality traits.
 
 | Dimension | Focus |
 |:--|:--|
@@ -38,7 +52,11 @@ ZERO selects only the dimensions relevant to a task to guide analysis and decisi
 
 ## Practical skills
 
-ZERO relies on focused, reusable skills across research, problem solving, design, programming, debugging, data analysis, planning, communication, testing, and tool creation. Each skill defines when to use it, what inputs it needs, how it runs, how results are checked, and how failures are handled.
+ZERO works with focused, reusable skills across these areas:
+
+**Research · Problem solving · Design · Programming · Debugging · Data analysis · Planning · Communication · Testing · Tool creation**
+
+Each skill defines when to use it, what inputs it needs, how it works, how results are checked, and how failures are handled.
 
 ## Architecture
 
@@ -55,14 +73,22 @@ Dependencies flow outward. A skill, tool, or platform binding can add capability
 ## Design principles
 
 - Separate facts, inferences, and unknowns, and ground claims in evidence.
-- Compare options, constraints, and consequences before taking action.
+- Compare options, constraints, and consequences before acting.
 - Build skills that carry out executable work and produce verifiable outputs.
-- Test and verify results before promoting them into reusable procedures.
+- Test and verify results before storing them as proven procedures.
 - Restrict tool use and consequential actions to explicit permission boundaries.
-- Keep updates tested, traceable, and reversible so core rules hold.
+- Keep updates tested, traceable, and reversible so core constraints hold.
 
 ## Project status
 
 The foundational specification and repository structure are in place. Operational validation is still in progress, and the current pilot has not passed its tested cases.
 
 See [`harness/PILOT.md`](harness/PILOT.md), [`harness/GAPS.md`](harness/GAPS.md), and [`harness/GOVERNANCE.md`](harness/GOVERNANCE.md) for the validation record and governance process.
+
+---
+
+<div align="center">
+
+**ZERO**  ·  *Clarity in thought. Discipline in action.*
+
+</div>
