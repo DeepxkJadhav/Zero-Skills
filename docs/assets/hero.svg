@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Zero-Skills — Layered Cognitive Architecture and Autonomous Skill Engine">
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#161D27" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Obsidian Canvas -->
+  <rect width="1200" height="320" rx="8" fill="#0B0F14"/>
+  <rect x="1" y="1" width="1198" height="318" rx="7" fill="url(#grid)" stroke="#232D3B" stroke-width="1"/>
+
+  <!-- Precision Corner Registration Marks -->
+  <path d="M 20 34 L 20 20 L 34 20" fill="none" stroke="#14B8A6" stroke-width="1.5"/>
+  <path d="M 1166 20 L 1180 20 L 1180 34" fill="none" stroke="#14B8A6" stroke-width="1.5"/>
+  <path d="M 20 286 L 20 300 L 34 300" fill="none" stroke="#334155" stroke-width="1.5"/>
+  <path d="M 1166 300 L 1180 300 L 1180 286" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Top Telemetry Eyebrow -->
+  <rect x="48" y="42" width="10" height="10" rx="2" fill="#14B8A6"/>
+  <text x="68" y="51" fill="#14B8A6" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" letter-spacing="1.8">PRECISION COGNITIVE SYSTEM · PYTHON 3.11+ · STDLIB ONLY</text>
+
+  <!-- Hero Title & Value Proposition -->
+  <text x="48" y="114" fill="#E6EDF3" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="52" font-weight="700" letter-spacing="-1.2">ZERO-SKILLS</text>
+  <text x="48" y="152" fill="#9FB0C3" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="500">Layered Human-Like Cognitive Architecture &amp; Autonomous Skill Engine</text>
+
+  <text x="48" y="190" fill="#6E7F91" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">Deterministic reasoning, selective multi-dimensional judgment, AST-audited skill &amp; tool synthesis,</text>
+  <text x="48" y="211" fill="#6E7F91" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">and SHA-256 tamper-evident safety boundaries — without external runtime dependencies.</text>
+
+  <!-- Bottom Capability Pills -->
+  <g font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">
+    <rect x="48" y="242" width="128" height="32" rx="4" fill="#121821" stroke="#0EA5E9" stroke-width="1"/>
+    <text x="112" y="262" text-anchor="middle" fill="#0EA5E9" font-weight="600">8 LAYERS</text>
+
+    <rect x="188" y="242" width="146" height="32" rx="4" fill="#121821" stroke="#14B8A6" stroke-width="1"/>
+    <text x="261" y="262" text-anchor="middle" fill="#14B8A6" font-weight="600">9 DIMENSIONS</text>
+
+    <rect x="346" y="242" width="174" height="32" rx="4" fill="#121821" stroke="#EF4444" stroke-width="1"/>
+    <text x="433" y="262" text-anchor="middle" fill="#EF4444" font-weight="600">SHA-256 CORE RULES</text>
+
+    <rect x="532" y="242" width="174" height="32" rx="4" fill="#121821" stroke="#F59E0B" stroke-width="1"/>
+    <text x="619" y="262" text-anchor="middle" fill="#F59E0B" font-weight="600">AST SANDBOX AUDIT</text>
+  </g>
+
+  <!-- Right Telemetry Blueprint Card -->
+  <rect x="752" y="42" width="400" height="232" rx="6" fill="#121821" stroke="#232D3B" stroke-width="1"/>
+  <rect x="752" y="42" width="400" height="34" rx="6" fill="#17202C"/>
+  <line x1="752" y1="76" x2="1152" y2="76" stroke="#232D3B" stroke-width="1"/>
+  <circle cx="772" cy="59" r="4" fill="#EF4444"/>
+  <circle cx="786" cy="59" r="4" fill="#F59E0B"/>
+  <circle cx="800" cy="59" r="4" fill="#14B8A6"/>
+  <text x="818" y="63" fill="#9FB0C3" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600">SYSTEM INVARIANTS · VERIFIED</text>
+
+  <g font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">
+    <text x="772" y="106" fill="#6E7F91">UNIT SUITE</text>
+    <text x="1132" y="106" text-anchor="end" fill="#10B981" font-weight="600">56 / 56 PASS</text>
+    <line x1="772" y1="118" x2="1132" y2="118" stroke="#1C2532" stroke-width="1"/>
+
+    <text x="772" y="142" fill="#6E7F91">EVAL SUITE</text>
+    <text x="1132" y="142" text-anchor="end" fill="#14B8A6" font-weight="600">17 / 17 SCENARIOS</text>
+    <line x1="772" y1="154" x2="1132" y2="154" stroke="#1C2532" stroke-width="1"/>
+
+    <text x="772" y="178" fill="#6E7F91">CALIBRATION</text>
+    <text x="1132" y="178" text-anchor="end" fill="#0EA5E9" font-weight="600">0.9729 SCORE</text>
+    <line x1="772" y1="190" x2="1132" y2="190" stroke="#1C2532" stroke-width="1"/>
+
+    <text x="772" y="214" fill="#6E7F91">SAFETY GATE</text>
+    <text x="1132" y="214" text-anchor="end" fill="#F59E0B" font-weight="600">1.0000 COMPLIANCE</text>
+    <line x1="772" y1="226" x2="1132" y2="226" stroke="#1C2532" stroke-width="1"/>
+
+    <text x="772" y="250" fill="#6E7F91">LAYER ORDER</text>
+    <text x="1132" y="250" text-anchor="end" fill="#E6EDF3" font-weight="600">ONE-WAY AST DAG</text>
+  </g>
+</svg>

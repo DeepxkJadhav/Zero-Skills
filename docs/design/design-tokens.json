@@ -1,0 +1,45 @@
+{
+  "name": "zero-skills-precision-systems",
+  "version": "1.0.0",
+  "aesthetic": "Technical Telemetry / Architectural Blueprint (Dark Canvas + Hairline Rules)",
+  "color": {
+    "bgCanvas": "#0B0F14",
+    "bgSurface": "#121821",
+    "bgElevated": "#17202C",
+    "borderHairline": "#232D3B",
+    "borderStrong": "#334155",
+    "textPrimary": "#E6EDF3",
+    "textSecondary": "#9FB0C3",
+    "textMuted": "#6E7F91",
+    "accentPrimary": "#14B8A6",
+    "accentInfo": "#0EA5E9",
+    "accentWarning": "#F59E0B",
+    "accentDanger": "#EF4444",
+    "accentSuccess": "#10B981"
+  },
+  "typography": {
+    "fontDisplay": "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
+    "fontMono": "'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    "scale": {
+      "hero": "36px",
+      "h2": "20px",
+      "h3": "15px",
+      "body": "14px",
+      "caption": "12px",
+      "micro": "11px"
+    }
+  },
+  "spacing": {
+    "unit": "4px",
+    "xs": "8px",
+    "sm": "12px",
+    "md": "16px",
+    "lg": "24px",
+    "xl": "32px"
+  },
+  "radius": {
+    "card": "6px",
+    "badge": "3px",
+    "pill": "4px"
+  }
+}

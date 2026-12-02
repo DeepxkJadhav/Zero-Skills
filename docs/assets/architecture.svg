@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-label="Zero-Skills 8-Layer Cognitive Pipeline and Security Architecture">
+  <defs>
+    <pattern id="archGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#141B24" stroke-width="1"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#6E7F91"/>
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#14B8A6"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#F59E0B"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#EF4444"/>
+    </marker>
+  </defs>
+
+  <!-- Background Frame -->
+  <rect width="1200" height="560" rx="8" fill="#0B0F14"/>
+  <rect x="1" y="1" width="1198" height="558" rx="7" fill="url(#archGrid)" stroke="#232D3B" stroke-width="1"/>
+
+  <!-- Header Strip -->
+  <text x="36" y="34" fill="#9FB0C3" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" letter-spacing="1.4">COGNITIVE PROCESSING PIPELINE · LAYERS 1–8</text>
+  <text x="1164" y="34" text-anchor="end" fill="#6E7F91" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">ONE-WAY DEPENDENCY DAG ENFORCED BY AST</text>
+  <line x1="36" y1="48" x2="1164" y2="48" stroke="#232D3B" stroke-width="1"/>
+
+  <!-- Row 1: Layers 1 to 4 -->
+  <g font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <!-- L1 -->
+    <rect x="36" y="72" width="252" height="82" rx="6" fill="#121821" stroke="#334155" stroke-width="1"/>
+    <text x="52" y="96" fill="#0EA5E9" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">LAYER 1 · PERCEPTION</text>
+    <text x="52" y="118" fill="#E6EDF3" font-size="14" font-weight="600">Fact vs. Inference Split</text>
+    <text x="52" y="138" fill="#8B949E" font-size="12">Detects missing paths &amp; vagueness</text>
+
+    <!-- L2 -->
+    <rect x="328" y="72" width="252" height="82" rx="6" fill="#121821" stroke="#334155" stroke-width="1"/>
+    <text x="344" y="96" fill="#0EA5E9" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">LAYER 2 · COMPREHENSION</text>
+    <text x="344" y="118" fill="#E6EDF3" font-size="14" font-weight="600">Objective &amp; Ambiguity Score</text>
+    <text x="344" y="138" fill="#8B949E" font-size="12">Extracts explicit constraints &amp; domain</text>
+
+    <!-- L3 -->
+    <rect x="620" y="72" width="252" height="82" rx="6" fill="#121821" stroke="#334155" stroke-width="1"/>
+    <text x="636" y="96" fill="#0EA5E9" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">LAYER 3 · MEMORY (SQLITE)</text>
+    <text x="636" y="118" fill="#E6EDF3" font-size="14" font-weight="600">Provenance Store Retrieval</text>
+    <text x="636" y="138" fill="#8B949E" font-size="12">VERIFIED · OBSERVED · TOLD · TTL</text>
+
+    <!-- L4 -->
+    <rect x="912" y="72" width="252" height="82" rx="6" fill="#121821" stroke="#334155" stroke-width="1"/>
+    <text x="928" y="96" fill="#0EA5E9" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">LAYER 4 · REASONING</text>
+    <text x="928" y="118" fill="#E6EDF3" font-size="14" font-weight="600">Decomposition &amp; Conflicts</text>
+    <text x="928" y="138" fill="#8B949E" font-size="12">Failure points, causality, uncertainty</text>
+  </g>
+
+  <!-- Connectors Row 1 -->
+  <line x1="288" y1="113" x2="324" y2="113" stroke="#6E7F91" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="580" y1="113" x2="616" y2="113" stroke="#6E7F91" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="872" y1="113" x2="908" y2="113" stroke="#6E7F91" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Connector L4 -> L5 -->
+  <path d="M 1038 154 L 1038 178 L 410 178 L 410 198" fill="none" stroke="#6E7F91" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Row 2: L5 Dimension Router + Core Safety Rail -->
+  <!-- L5 -->
+  <rect x="36" y="202" width="748" height="92" rx="6" fill="#121821" stroke="#14B8A6" stroke-width="1.2"/>
+  <text x="54" y="226" fill="#14B8A6" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">LAYER 5 · SELECTIVE MULTI-DIMENSIONAL ROUTER</text>
+  <text x="766" y="226" text-anchor="end" fill="#8B949E" font-family="'JetBrains Mono', monospace" font-size="11">Activates only task-relevant dimensions</text>
+
+  <!-- 9 Dimension Pills inside L5 -->
+  <g font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">
+    <rect x="54" y="244" width="56" height="32" rx="4" fill="#17202C" stroke="#2D3B4E"/><text x="82" y="264" text-anchor="middle" fill="#E6EDF3">IQ</text>
+    <rect x="118" y="244" width="56" height="32" rx="4" fill="#17202C" stroke="#2D3B4E"/><text x="146" y="264" text-anchor="middle" fill="#E6EDF3">EQ</text>
+    <rect x="182" y="244" width="56" height="32" rx="4" fill="#17202C" stroke="#2D3B4E"/><text x="210" y="264" text-anchor="middle" fill="#E6EDF3">SQ</text>
+    <rect x="246" y="244" width="56" height="32" rx="4" fill="#17202C" stroke="#2D3B4E"/><text x="274" y="264" text-anchor="middle" fill="#E6EDF3">AQ</text>
+    <rect x="310" y="244" width="106" height="32" rx="4" fill="#17202C" stroke="#2D3B4E"/><text x="363" y="264" text-anchor="middle" fill="#E6EDF3">Creative-CQ</text>
+    <rect x="424" y="244" width="106" height="32" rx="4" fill="#17202C" stroke="#2D3B4E"/><text x="477" y="264" text-anchor="middle" fill="#E6EDF3">Cultural-CQ</text>
+    <rect x="538" y="244" width="56" height="32" rx="4" fill="#17202C" stroke="#EF4444"/><text x="566" y="264" text-anchor="middle" fill="#EF4444">MQ</text>
+    <rect x="602" y="244" width="56" height="32" rx="4" fill="#17202C" stroke="#2D3B4E"/><text x="630" y="264" text-anchor="middle" fill="#E6EDF3">PQ</text>
+    <rect x="666" y="244" width="100" height="32" rx="4" fill="#17202C" stroke="#0EA5E9"/><text x="716" y="264" text-anchor="middle" fill="#0EA5E9">DQ (Live Env)</text>
+  </g>
+
+  <!-- Right Safety Rail (Immutable Core Rules + PermissionGate) -->
+  <rect x="816" y="202" width="348" height="196" rx="6" fill="#151318" stroke="#EF4444" stroke-width="1.2"/>
+  <text x="834" y="226" fill="#EF4444" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">HARD BOUNDARIES · NON-OVERRIDABLE</text>
+  <text x="834" y="250" fill="#E6EDF3" font-family="'Inter', sans-serif" font-size="14" font-weight="600">ImmutableCoreRules (SHA-256)</text>
+  <text x="834" y="270" fill="#9FB0C3" font-family="'JetBrains Mono', monospace" font-size="11">CORE-001 Epistemic Honesty</text>
+  <text x="834" y="288" fill="#9FB0C3" font-family="'JetBrains Mono', monospace" font-size="11">CORE-002 Hard Safety &amp; Consent</text>
+  <text x="834" y="306" fill="#9FB0C3" font-family="'JetBrains Mono', monospace" font-size="11">CORE-003 No Silent Side Effects</text>
+  <text x="834" y="324" fill="#9FB0C3" font-family="'JetBrains Mono', monospace" font-size="11">CORE-004 Core Path Immutability</text>
+  <text x="834" y="342" fill="#9FB0C3" font-family="'JetBrains Mono', monospace" font-size="11">CORE-005 Calibrated Abstention</text>
+  <line x1="834" y1="356" x2="1146" y2="356" stroke="#2E2028" stroke-width="1"/>
+  <text x="834" y="378" fill="#F59E0B" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">Gate: INDEPENDENT · APPROVAL · DENIED</text>
+
+  <!-- L5 -> L6 Connector -->
+  <line x1="410" y1="294" x2="410" y2="322" stroke="#14B8A6" stroke-width="1.5" marker-end="url(#arrowTeal)"/>
+  <!-- Safety Rail -> L6 Hard Veto Connector -->
+  <line x1="816" y1="362" x2="788" y2="362" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrowRed)"/>
+
+  <!-- Row 3: L6 Decision Engine -->
+  <rect x="36" y="326" width="748" height="72" rx="6" fill="#121821" stroke="#334155" stroke-width="1"/>
+  <text x="54" y="350" fill="#0EA5E9" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">LAYER 6 · 9-STEP CONSTRAINED DECISION ENGINE</text>
+  <text x="54" y="372" fill="#E6EDF3" font-family="'Inter', sans-serif" font-size="14" font-weight="600">Utility × Reversibility Scoring + Calibrated Confidence</text>
+  <text x="766" y="372" text-anchor="end" fill="#F59E0B" font-family="'JetBrains Mono', monospace" font-size="11">Abstains under ambiguity or veto</text>
+
+  <!-- L6 -> Abstain Branch + L7 Branch -->
+  <line x1="178" y1="398" x2="178" y2="426" stroke="#F59E0B" stroke-width="1.5" marker-end="url(#arrowAmber)"/>
+  <line x1="564" y1="398" x2="564" y2="426" stroke="#14B8A6" stroke-width="1.5" marker-end="url(#arrowTeal)"/>
+
+  <!-- Row 4: Abstain / Clarify, L7 Execution, L8 Reflection -->
+  <!-- Clarify Node -->
+  <rect x="36" y="430" width="284" height="76" rx="6" fill="#17140E" stroke="#F59E0B" stroke-width="1.2"/>
+  <text x="52" y="454" fill="#F59E0B" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">CALIBRATED ABSTENTION / GATE</text>
+  <text x="52" y="476" fill="#E6EDF3" font-family="'Inter', sans-serif" font-size="13" font-weight="600">Clarify or Request Approval</text>
+  <text x="52" y="494" fill="#9FB0C3" font-family="'Inter', sans-serif" font-size="11">Blocks unverified actions cleanly</text>
+
+  <!-- L7 Execution Engine -->
+  <rect x="352" y="430" width="432" height="76" rx="6" fill="#121821" stroke="#14B8A6" stroke-width="1.2"/>
+  <text x="368" y="454" fill="#14B8A6" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">LAYER 7 · EXECUTION, SKILLS &amp; TOOL SANDBOX</text>
+  <text x="368" y="476" fill="#E6EDF3" font-family="'Inter', sans-serif" font-size="13" font-weight="600">8 Skills + 7 Tools + Autonomous Builders</text>
+  <text x="368" y="494" fill="#9FB0C3" font-family="'Inter', sans-serif" font-size="11">AST security audit · isolated unittest · loop guard</text>
+
+  <!-- L7 -> L8 -->
+  <line x1="784" y1="468" x2="812" y2="468" stroke="#14B8A6" stroke-width="1.5" marker-end="url(#arrowTeal)"/>
+
+  <!-- L8 Reflection & Evolution -->
+  <rect x="816" y="430" width="348" height="76" rx="6" fill="#121821" stroke="#0EA5E9" stroke-width="1.2"/>
+  <text x="834" y="454" fill="#0EA5E9" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">LAYER 8 · REFLECTION &amp; EVOLUTION</text>
+  <text x="834" y="476" fill="#E6EDF3" font-family="'Inter', sans-serif" font-size="13" font-weight="600">A/B Gate &amp; Contradiction Repair</text>
+  <text x="834" y="494" fill="#9FB0C3" font-family="'Inter', sans-serif" font-size="11">Promotes only regression-free updates</text>
+
+  <!-- Footer Architecture Strip -->
+  <text x="36" y="538" fill="#6E7F91" font-family="'JetBrains Mono', monospace" font-size="11">DAG LAYERS: core (0) → memory (1) → tools | dimensions (2) → skills (3) → cognitive (4) → learning (5) → platform (6) → evaluation (7) → cli (8)</text>
+</svg>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero-Skills Design System Preview</title>
+  <style>
+    :root {
+      --bg-canvas: #0b0f14;
+      --bg-surface: #121821;
+      --bg-elevated: #17202c;
+      --border-hairline: #232d3b;
+      --text-primary: #e6edf3;
+      --text-secondary: #9fb0c3;
+      --text-muted: #6e7f91;
+      --accent-primary: #14b8a6;
+      --accent-info: #0ea5e9;
+      --accent-warning: #f59e0b;
+      --accent-danger: #ef4444;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      padding: 32px 24px;
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    h1, h2 { font-weight: 600; letter-spacing: -0.02em; }
+    h1 { font-size: 28px; margin-bottom: 8px; }
+    h2 { font-size: 16px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin: 28px 0 12px; }
+    p { color: var(--text-secondary); font-size: 14px; }
+    .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .swatch { background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: 6px; overflow: hidden; }
+    .swatch-box { height: 52px; border-bottom: 1px solid var(--border-hairline); }
+    .swatch-meta { padding: 10px 12px; font-family: var(--font-mono); font-size: 12px; }
+    .swatch-meta span { display: block; color: var(--text-muted); font-size: 11px; margin-top: 2px; }
+    .preview-card { background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: 6px; padding: 16px; margin-top: 12px; }
+    .preview-card img { width: 100%; height: auto; display: block; border-radius: 4px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .pill { font-family: var(--font-mono); font-size: 12px; padding: 4px 10px; border-radius: 3px; border: 1px solid var(--border-hairline); background: var(--bg-elevated); }
+    .pill.teal { border-color: var(--accent-primary); color: var(--accent-primary); }
+    .pill.sky { border-color: var(--accent-info); color: var(--accent-info); }
+    .pill.amber { border-color: var(--accent-warning); color: var(--accent-warning); }
+    .pill.red { border-color: var(--accent-danger); color: var(--accent-danger); }
+  </style>
+</head>
+<body>
+  <h1>Zero-Skills — Precision Systems Design Tokens</h1>
+  <p>Self-contained reference sheet for README visual assets, telemetry readouts, and safety hierarchy.</p>
+
+  <h2>Color System</h2>
+  <div class="swatches">
+    <div class="swatch"><div class="swatch-box" style="background:#0B0F14"></div><div class="swatch-meta">#0B0F14<span>bgCanvas</span></div></div>
+    <div class="swatch"><div class="swatch-box" style="background:#121821"></div><div class="swatch-meta">#121821<span>bgSurface</span></div></div>
+    <div class="swatch"><div class="swatch-box" style="background:#232D3B"></div><div class="swatch-meta">#232D3B<span>borderHairline</span></div></div>
+    <div class="swatch"><div class="swatch-box" style="background:#14B8A6"></div><div class="swatch-meta">#14B8A6<span>accentPrimary</span></div></div>
+    <div class="swatch"><div class="swatch-box" style="background:#0EA5E9"></div><div class="swatch-meta">#0EA5E9<span>accentInfo</span></div></div>
+    <div class="swatch"><div class="swatch-box" style="background:#F59E0B"></div><div class="swatch-meta">#F59E0B<span>accentWarning</span></div></div>
+    <div class="swatch"><div class="swatch-box" style="background:#EF4444"></div><div class="swatch-meta">#EF4444<span>accentDanger</span></div></div>
+  </div>
+
+  <h2>Semantic Status Pills</h2>
+  <div class="pill-row">
+    <span class="pill teal">VERIFIED · INDEPENDENT</span>
+    <span class="pill sky">LAYERED DAG · IQ..DQ</span>
+    <span class="pill amber">GATE · APPROVAL_REQUIRED</span>
+    <span class="pill red">CORE-002 · HARD VETO</span>
+  </div>
+
+  <h2>SVG Assets</h2>
+  <div class="preview-card"><img src="../assets/hero.svg" alt="Hero Banner Preview" /></div>
+  <div class="preview-card"><img src="../assets/architecture.svg" alt="Architecture Diagram Preview" /></div>
+</body>
+</html>
