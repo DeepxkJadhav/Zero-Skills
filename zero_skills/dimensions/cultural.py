@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """F. Cultural Intelligence (Cultural-CQ): context-aware adaptation without stereotyping."""
 
 from __future__ import annotations

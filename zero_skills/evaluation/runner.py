@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """EvaluationSuiteRunner executing all 17 scenarios and computing all 11 metrics."""
 
 from __future__ import annotations
@@ -51,7 +54,7 @@ class EvaluationSuiteRunner:
                 "passed_scenarios": sum(1 for o in outcomes if o.passed),
                 "note": (
                     "Metrics reflect deterministic execution across the 17 workspace scenarios without "
-                    "an external LLM connected; scores are computed directly from observed pass/fail outcomes."
+                    "an external backend connected; scores are computed directly from observed pass/fail outcomes."
                 ),
             },
         }

@@ -1,3 +1,5 @@
+<!-- Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved. See LICENSE. -->
+
 # Zero-Skills Implementation Plan
 
 > **Architecture Spec:** [cognitive_architecture.md](../cognitive_architecture.md)
@@ -61,9 +63,9 @@
    - Tests: `tests/test_learning.py`.
 
 8. **Task 8 — Platform Bindings (`zero_skills/platform/`)**
-   - `antigravity_bridge.py`: Export/import Zero-Skills modules to/from `.agents/skills/<name>/SKILL.md` compatible with Antigravity `skill-router.js`.
-   - `llm_adapter.py`: `CognitiveBackend` protocol + deterministic `LocalAnalyticalBackend`.
-   - Tests: `tests/test_platform.py`.
+   - `skill_bridge.py`: Export/import Zero-Skills modules to/from `.zero/skills/<name>/SKILL.md`.
+   - `runtime_adapter.py`: `CognitiveBackend` protocol + deterministic `LocalAnalyticalBackend`.
+   - Tests: `tests/test_learning_and_eval.py`.
 
 9. **Task 9 — Evaluation Suite, CLI, Examples, Compatibility & Docs**
    - `zero_skills/evaluation/`: `metrics.py` (11 metrics), `scenarios.py` (17 scenarios), `runner.py`.

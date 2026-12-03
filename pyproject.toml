@@ -1,14 +1,49 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "zero-skills"
 version = "0.1.0"
-description = "Layered human-like cognitive architecture, autonomous skill acquisition, and controlled tool development engine."
+description = "Deterministic cognitive decision architecture, 16-part modular skill runtime, and permission-gated workflow engine."
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.11"
+authors = [
+    { name = "Deepak Sitaram Jadhav", email = "deepak.s.jadhav07@gmail.com" },
+]
+maintainers = [
+    { name = "Deepak Sitaram Jadhav", email = "deepak.s.jadhav07@gmail.com" },
+]
+keywords = [
+    "cognitive-architecture",
+    "decision-engine",
+    "permission-gate",
+    "modular-skills",
+    "sqlite-memory",
+    "deterministic-runtime",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: Other/Proprietary License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
 dependencies = []
+
+[project.scripts]
+zero-skills = "zero_skills.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/DeepxkJadhav/Zero-Skills"
+Repository = "https://github.com/DeepxkJadhav/Zero-Skills"
 
 [tool.setuptools.packages.find]
 include = ["zero_skills*"]

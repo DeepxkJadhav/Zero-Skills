@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """Layer 9 Learning & Evolution Manager with versioned ledger, rollback, and core protection."""
 
 from __future__ import annotations

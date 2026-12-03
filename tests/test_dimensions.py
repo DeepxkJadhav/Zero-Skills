@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 import unittest
 from pathlib import Path
 
@@ -95,7 +98,7 @@ class TestCognitiveDimensions(unittest.TestCase):
 
     def test_creative_cq_generates_divergent_and_convergent_concepts(self):
         cq = CreativeDimension()
-        state = self._make_state("Design an original observability dashboard for multi-agent skills", domain="design")
+        state = self._make_state("Design an original observability dashboard for multi-module skills", domain="design")
         report = cq.evaluate(state)
         self.assertGreaterEqual(len(report.outputs["divergent_concepts"]), 3)
         self.assertTrue(report.outputs["analogies"])

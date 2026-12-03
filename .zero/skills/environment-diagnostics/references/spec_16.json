@@ -1,0 +1,60 @@
+{
+  "copyright": "Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved. See LICENSE.",
+  "name": "environment-diagnostics",
+  "purpose": "Inspect real digital workspace and installed runtime capabilities before acting.",
+  "description_and_activation": "Digital environment diagnostic skill. Activate before running tests, builds, or troubleshooting setup.",
+  "required_knowledge": [
+    "OS paths",
+    "Python stdlib tooling",
+    "Capability probing"
+  ],
+  "required_inputs": [
+    "objective"
+  ],
+  "preconditions_and_dependencies": [
+    "environment_probe and workspace_inspect tools registered"
+  ],
+  "execution_procedure": [
+    "Run environment_probe to detect available tools (python, git, node, pytest).",
+    "Run workspace_inspect to list files inside workspace.",
+    "Return verified environment inventory."
+  ],
+  "available_tools": [
+    "environment_probe",
+    "workspace_inspect"
+  ],
+  "decision_rules": [
+    "Never assume a tool like pytest is installed without probing"
+  ],
+  "quality_criteria": [
+    "Observed binaries and file list attached"
+  ],
+  "verification_procedure": [
+    "Both probe outputs report verified=True"
+  ],
+  "common_failure_cases": [
+    "Missing binaries or unreadable workspace path"
+  ],
+  "recovery_procedures": [
+    "Fallback to Python stdlib tools when external binaries are absent"
+  ],
+  "learning_mechanisms": [
+    "Cache verified environment facts into SemanticMemory"
+  ],
+  "example_tasks": [
+    "Check why pytest failed and find working test runner"
+  ],
+  "automated_tests": [
+    "tests/test_skills.py::TestPracticalSkillEngine"
+  ],
+  "domain": "operational",
+  "triggers": [
+    "environment",
+    "diagnose setup",
+    "installed",
+    "pytest",
+    "workspace",
+    "probe"
+  ],
+  "version": 1
+}

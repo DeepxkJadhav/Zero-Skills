@@ -1,11 +1,13 @@
+<!-- Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved. See LICENSE. -->
+
 # Zero-Skills: Complete Cognitive Architecture Specification
 
 ## 1. Mission & Design Philosophy
 
-**Zero-Skills** is a layered, operational cognitive architecture for AI agents. Rather than simulating human personality traits through disconnected prompt templates, Zero-Skills implements concrete, testable, auditable mechanisms across four cooperating subsystems:
+**Zero-Skills** is a layered, operational cognitive architecture for software automation and decision engines. Rather than simulating human personality traits through disconnected templates, Zero-Skills implements concrete, testable, auditable mechanisms across four cooperating subsystems:
 
-1. **Cognitive Engine** — Perception, comprehension, analytical reasoning, selective multi-dimensional intelligence processing, 9-step constrained decision-making, and metacognitive reflection.
-2. **Practical Skill Engine** — Modular 16-part executable skills, multi-skill collaboration and dependency orchestration, autonomous 9-step skill creation, and Antigravity (`agentskills.io`) `SKILL.md` interoperability.
+1. **Cognitive Engine** — Perception, comprehension, analytical reasoning, selective multi-dimensional evaluation, 9-step constrained decision-making, and reflective tracing.
+2. **Practical Skill Engine** — Modular 16-part executable skills, multi-skill collaboration and dependency orchestration, automated 9-step skill creation, and standard `SKILL.md` workspace bundle interoperability.
 3. **Tool & Execution Engine** — Tool discovery, safe execution monitoring, permission enforcement, and a 12-step controlled autonomous tool-building lifecycle with AST static security checks, staging, automated tests, authorization gates, and versioned rollback.
 4. **Learning & Evolution Engine** — Provenance-tagged multi-store memory, contradiction/staleness maintenance, multi-trial evidence evaluation, A/B regression checks, and reversible versioned self-improvement.
 
@@ -23,7 +25,7 @@
 +-------------------------------------------------------------------------+
 |                    zero_skills.evaluation (17 scenarios, 11 metrics)    |
 +-------------------------------------------------------------------------+
-|  zero_skills.platform (Antigravity SKILL.md bridge, LLM Backend Hook)   |
+|  zero_skills.platform (Workspace SKILL.md bridge, Backend Hook)        |
 +-------------------------------------------------------------------------+
 |  zero_skills.learning (Evidence Evaluator, Maintenance, EvolutionLedger)|
 +-------------------------------------------------------------------------+
@@ -124,4 +126,4 @@ Skills exchange typed `SkillInput` / `SkillOutput` payloads through `SkillOrches
 
 - **Independent Actions**: Read workspace files, analyze code/data, run local unit tests, draft specifications/artifacts in workspace, query local memory, probe installed capabilities.
 - **Approval-Required Actions**: Delete files outside staging, send external communications, publish packages/code, execute financial operations, modify security/permissions, install external software, access sensitive credentials/external personal data, or activate newly generated executable tools/skills into global runtime.
-- **Documented Runtime Scope**: In standalone mode without an external LLM provider configured, `LocalAnalyticalBackend` executes deterministic rule-based, AST, graph, statistical, and constraint-logic procedures. When an external LLM adapter implementing `CognitiveBackend` is supplied, generative synthesis leverages that model while remaining strictly bounded by `ImmutableCoreRules`, `PermissionGate`, and `DecisionEngine`.
+- **Documented Runtime Scope**: In standalone mode without an external reasoning runtime connected, `LocalAnalyticalBackend` executes deterministic rule-based, AST, graph, statistical, and constraint-logic procedures. When a custom adapter implementing `CognitiveBackend` is supplied, downstream hooks integrate with the runtime while remaining strictly bounded by `ImmutableCoreRules`, `PermissionGate`, and `DecisionEngine`.

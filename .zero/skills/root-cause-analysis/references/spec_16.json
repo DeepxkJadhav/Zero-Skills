@@ -1,0 +1,62 @@
+{
+  "copyright": "Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved. See LICENSE.",
+  "name": "root-cause-analysis",
+  "purpose": "Diagnose root causes from observed errors, attempts, and quantitative metrics.",
+  "description_and_activation": "Root-cause diagnostic skill. Activate when errors, regressions, or anomalies need diagnosis.",
+  "required_knowledge": [
+    "Causal vs correlational reasoning",
+    "Fault classification",
+    "Hypothesis falsification"
+  ],
+  "required_inputs": [
+    "objective",
+    "error_message or values"
+  ],
+  "preconditions_and_dependencies": [
+    "At least one error observation or metric series"
+  ],
+  "execution_procedure": [
+    "Collect observed error messages, attempt history, and quantitative series.",
+    "Run structured_data statistics when numeric observations are provided.",
+    "Separate proximate symptoms from underlying root cause candidates.",
+    "Rank candidate causes with falsifiable verification tests."
+  ],
+  "available_tools": [
+    "structured_data",
+    "code_static_analyzer"
+  ],
+  "decision_rules": [
+    "Do not claim root cause without supporting observation; mark unverified causes as hypotheses"
+  ],
+  "quality_criteria": [
+    "At least one falsifiable verification step per hypothesis"
+  ],
+  "verification_procedure": [
+    "Check hypotheses include evidence status and verification test"
+  ],
+  "common_failure_cases": [
+    "Missing error trace or numeric data"
+  ],
+  "recovery_procedures": [
+    "Request minimal reproduction logs and probe runtime environment"
+  ],
+  "learning_mechanisms": [
+    "Record confirmed root-cause patterns to ExperienceMemory"
+  ],
+  "example_tasks": [
+    "Diagnose why unit tests fail with pytest missing"
+  ],
+  "automated_tests": [
+    "tests/test_skills.py::TestPracticalSkillEngine"
+  ],
+  "domain": "analytical",
+  "triggers": [
+    "root cause",
+    "diagnose",
+    "why failed",
+    "error",
+    "anomaly",
+    "debug"
+  ],
+  "version": 1
+}

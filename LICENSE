@@ -1,0 +1,72 @@
+PROPRIETARY SOFTWARE LICENSE AND EXCLUSIVE OWNERSHIP AGREEMENT
+Zero-Skills (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+
+Copyright (c) 2026 Deepak Sitaram Jadhav
+Gujarat, India
+Contact: deepak.s.jadhav07@gmail.com
+Official Repository: https://github.com/DeepxkJadhav/Zero-Skills
+
+1. EXCLUSIVE OWNERSHIP AND ALL RIGHTS RESERVED
+This software project ("Zero-Skills"), including without limitation every Python
+package, module, class, function, invariant rule set, permission architecture,
+cognitive dimension processor, memory schema, SQLite storage layout, practical
+skill contract, skill definition, tool builder lifecycle, evaluation scenario,
+command-line interface, configuration file, documentation file, diagram, example
+script, test suite, and future revision in this repository, is the sole,
+exclusive intellectual property and copyrighted work of Deepak Sitaram Jadhav.
+
+All rights, title, and interest worldwide in and to Zero-Skills and every
+component thereof are strictly reserved exclusively to Deepak Sitaram Jadhav.
+No title, ownership, implied license, patent grant, trademark grant, or open-source
+right is transferred to any third party under any circumstance.
+
+2. STRICTLY LIMITED PERMITTED USE FOR DEVELOPERS
+Subject to strict and continuous compliance with every term of this License,
+Deepak Sitaram Jadhav grants an individual software developer a revocable,
+non-exclusive, non-transferable, non-sublicensable permission solely to:
+  (a) Install an unmodified copy of Zero-Skills from the Official Repository
+      into an isolated local development environment; and
+  (b) Read, execute, and invoke documented APIs and CLI commands locally solely
+      to evaluate compatibility or run the unmodified software on local workloads
+      for personal, educational, or authorized internal testing.
+
+3. PROHIBITED ACTIONS
+Without prior express written authorization signed by Deepak Sitaram Jadhav,
+you SHALL NOT, directly or indirectly:
+  (a) Copy, duplicate, mirror, re-upload, publish, distribute, redistribute,
+      lend, lease, sell, or sublicense any source code, compiled artifact,
+      specification, skill definition, or documentation from Zero-Skills;
+  (b) Modify, alter, refactor, fork for public or team redistribution, translate,
+      reverse-compile into derivative frameworks, or create any derivative work
+      based on any portion of Zero-Skills;
+  (c) Extract, reuse, incorporate, or bundle any module, algorithm, 16-part
+      skill structure, schema, rule taxonomy, or source file into another
+      software project, library, package, template, or commercial product;
+  (d) Offer Zero-Skills or any hosted service, API endpoint, SaaS platform,
+      managed workflow, or commercial offering built upon it;
+  (e) Remove, obscure, alter, or suppress any copyright notice, ownership header,
+      LICENSE file, NOTICE file, or author attribution naming Deepak Sitaram
+      Jadhav; or
+  (f) Scrape, index, mirror, or ingest this repository or any part thereof into
+      external datasets, automated corpora, or third-party redistribution hubs.
+
+4. TERMINATION
+Any breach of Section 2 or Section 3 automatically and immediately terminates
+your limited permission to install or execute Zero-Skills. Upon termination,
+you must immediately uninstall and destroy all copies of the software and any
+related materials in your possession or control.
+
+5. NO WARRANTY & LIMITATION OF LIABILITY
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE, OR NON-INFRINGEMENT. IN NO EVENT SHALL
+DEEPAK SITARAM JADHAV BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES, LOSS OF USE, DATA, OR PROFITS, OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY ARISING IN ANY WAY OUT OF THE USE OF OR
+INABILITY TO USE THIS SOFTWARE.
+
+6. COMMERCIAL & CUSTOM LICENSING INQUIRIES
+For written licensing, commercial integration, partnership, or redistribution
+permissions, contact:
+  Deepak Sitaram Jadhav — deepak.s.jadhav07@gmail.com

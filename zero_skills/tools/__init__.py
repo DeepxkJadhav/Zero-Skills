@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """Tool & Execution Engine: built-in tools, registry, execution monitor, and 12-step tool builder."""
 
 from zero_skills.tools.base import BaseTool, ToolResult, ToolSafetyClass, ToolSpec

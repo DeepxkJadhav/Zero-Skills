@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """9-Step Autonomous Skill Creation & Verification Workflow (Section 6)."""
 
 from __future__ import annotations

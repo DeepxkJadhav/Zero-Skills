@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """E. Creative Intelligence (Creative-CQ): divergent/convergent ideation, analogies, and design thinking."""
 
 from __future__ import annotations

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """Nine interconnected cognitive dimensions (A-I) and dynamic selective router."""
 
 from zero_skills.dimensions.adversity import AdversityDimension

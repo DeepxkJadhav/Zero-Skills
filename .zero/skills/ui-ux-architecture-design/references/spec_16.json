@@ -1,0 +1,65 @@
+{
+  "copyright": "Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved. See LICENSE.",
+  "name": "ui-ux-architecture-design",
+  "purpose": "Translate user goals and constraints into structured UI/UX layout, components, and interaction specs.",
+  "description_and_activation": "UI/UX & product architecture design skill. Activate for dashboard, interface, web UI, or UX design tasks.",
+  "required_knowledge": [
+    "Information hierarchy",
+    "Accessibility (contrast/WCAG)",
+    "Responsive grids",
+    "UX states"
+  ],
+  "required_inputs": [
+    "objective"
+  ],
+  "preconditions_and_dependencies": [
+    "Objective specifies target interface or user workflow"
+  ],
+  "execution_procedure": [
+    "Consume upstream problem decomposition subgoals and constraints if available.",
+    "Define primary information hierarchy and layout regions (header, telemetry, detail, controls).",
+    "Specify interactive states (loading, empty, error, active) and accessibility checks.",
+    "Emit machine-readable component blueprint for downstream implementation skill."
+  ],
+  "available_tools": [
+    "workspace_inspect",
+    "artifact_writer"
+  ],
+  "decision_rules": [
+    "Enforce explicit user constraints (e.g., responsive, high contrast) as hard layout requirements.",
+    "Keep primary views scannable via progressive disclosure rather than visual clutter."
+  ],
+  "quality_criteria": [
+    "Layout regions, components, interaction states, and a11y checks present"
+  ],
+  "verification_procedure": [
+    "Verify blueprint contains non-empty layout_regions, components, and a11y_rules"
+  ],
+  "common_failure_cases": [
+    "Missing user domain context leading to generic layout"
+  ],
+  "recovery_procedures": [
+    "Produce modular grid baseline with explicit clarifying assumptions"
+  ],
+  "learning_mechanisms": [
+    "Track design review pass rate and downstream implementation alignment"
+  ],
+  "example_tasks": [
+    "Design a modern observability dashboard for an application"
+  ],
+  "automated_tests": [
+    "tests/test_skills.py::TestPracticalSkillEngine::test_multi_skill_orchestration_chains_structured_outputs"
+  ],
+  "domain": "design",
+  "triggers": [
+    "design",
+    "dashboard",
+    "ui",
+    "ux",
+    "interface",
+    "layout",
+    "frontend",
+    "prototype"
+  ],
+  "version": 1
+}

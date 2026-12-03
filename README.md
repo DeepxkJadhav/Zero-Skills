@@ -1,282 +1,230 @@
+<!-- Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved. See LICENSE. -->
+
 <div align="center">
 
-# ZERO
+# ZERO (`zero-skills`)
 
-### Objective Analytical Intelligence
+### Deterministic Cognitive Decision Architecture & Modular Workflow Engine
 
-**A model-agnostic reasoning and skill framework for disciplined, evidence-first AI behaviour.**
-
-ZERO defines how an agent should examine a problem, distinguish evidence from interpretation, evaluate competing explanations, and produce accountable conclusions.
-
-<br />
-
-*Reason clearly. Separate what is known from what is inferred. Make uncertainty explicit.*
+**Sole Author & Exclusive Copyright Holder: [Deepak Sitaram Jadhav](https://github.com/DeepxkJadhav)**  
+*Zero external dependencies. Standard-library Python `3.11+`. Strict invariant boundaries. Full provenance auditability.*
 
 </div>
+
+---
+
+> [!CAUTION]
+> **ALL RIGHTS RESERVED — PROPRIETARY SOFTWARE**  
+> Copyright © 2026 **Deepak Sitaram Jadhav**. Every file, module, schema, rule engine, algorithm, skill specification, evaluation suite, and document in this project is the exclusive intellectual property of **Deepak Sitaram Jadhav**. Unauthorized copying, modification, redistribution, public mirroring, extraction into other codebases, or commercial use is strictly prohibited. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for full binding terms.
 
 ---
 
 ## Overview
 
-ZERO is a behavioural specification for AI agents designed to make analytical work consistent, transparent, and auditable across models and runtimes.
+**ZERO (`zero-skills`)** is a layered, deterministic Python architecture for structured reasoning, bounded decision-making, provenance-tracked persistent memory, modular 16-part procedural skills, and staged developer tool execution.
 
-Instead of relying on a single prompt instructing an agent to "be objective", ZERO separates responsibilities into four layers:
+Instead of relying on ad-hoc scripts or unverified control flow, ZERO enforces strict responsibility boundaries across isolated layers:
 
-- **Core rules:** invariants that govern reasoning and output.
-- **Skills:** reusable procedures for defined types of work.
-- **Platform bindings:** adapters that translate the specification for a specific agent runtime.
-- **Tests and governance:** evidence verifying that an implementation follows the rules.
-
-A runtime, model, or skill may add capability, as long as it does not weaken a core rule.
-
-> ZERO is a reasoning framework, not a claim that an AI has human consciousness, neutrality, or infallible judgement. Its effectiveness has to be shown through implementation and testing.
-
-## Why ZERO
-
-AI systems often produce fluent answers that mix evidence, assumptions, interpretations, and conclusions, or shift answers when similar claims are framed differently. ZERO addresses those failure modes with explicit procedures and constraints:
-
-| Principle | Expected behaviour |
-|---|---|
-| **Evidence first** | Give greater weight to verifiable evidence than confidence, fluency, or rhetoric. |
-| **Epistemic separation** | Distinguish facts, inferences, assumptions, opinions, and unknowns. |
-| **Analytical neutrality** | Avoid loaded framing and unsupported value judgements; apply equal scrutiny to competing positions. |
-| **Logical consistency** | Check premises, implications, contradictions, causal claims, and alternative explanations. |
-| **Context awareness** | Identify relevant actors, incentives, constraints, dependencies, and external conditions. |
-| **Calibrated uncertainty** | State what the evidence supports, what stays unresolved, and what would change the conclusion. |
-| **Traceability** | Keep the reasoning procedure and supporting basis reviewable. |
-| **Rule integrity** | Keep platform behaviour and skill procedures subordinate to core invariants. |
-
-Neutrality does not require treating all claims as equal. Conclusions should follow the strength of the available evidence.
-
-## Architecture
-
-ZERO separates each responsibility into a distinct layer with constrained dependencies.
+- **Immutable Core Boundaries (`zero_skills/core/`):** Tamper-evident `CORE-001`–`CORE-005` constraints sealed with SHA-256 hashes and enforced by `PermissionGate`.
+- **Provenance Memory (`zero_skills/memory/`):** SQLite-backed `WorkingMemory`, `ExperienceMemory`, `ProceduralMemory`, `SemanticMemory`, and authorized `PreferenceMemory`.
+- **Execution & Staged Tooling (`zero_skills/tools/`):** Loop-guarded `ExecutionEngine` plus 12-step staged `AutonomousToolBuilder` with static AST checks and rollback snapshots.
+- **Selective Cognitive Lenses (`zero_skills/dimensions/`):** Structured analytical processors (`IQ`, `EQ`, `SQ`, `AQ`, `Creative-CQ`, `Cultural-CQ`, `MQ`, `PQ`, `DQ`) activated per task profile.
+- **Modular Skill Runtime (`zero_skills/skills/`):** Validated 16-field `SkillDefinition` modules, DAG-ordered `SkillOrchestrator`, and 9-step staged `AutonomousSkillCreator`.
+- **Platform & Workspace Bridge (`zero_skills/platform/`):** Runtime backend adapter (`CognitiveBackend`, `LocalAnalyticalBackend`) and `.zero/skills/` bundle export/discovery.
+- **Built-in Evaluation Harness (`zero_skills/evaluation/`):** Isolated deterministic scenario runner (`EvaluationSuiteRunner`) and metrics reporter.
 
 ```mermaid
 flowchart TD
-    A[Task or user request] --> B[Core rules]
-    B --> C[Relevant skill or procedure]
-    C --> D[Platform binding]
-    D --> E[Agent runtime and model]
-    E --> F[Reasoned response or action]
-    F --> G[Evaluation and test evidence]
-    G --> C
+    A[Task or Request] --> B[Layer 1-2: Perception & Comprehension]
+    B --> C[Layer 3: Provenance Memory Query]
+    C --> D[Layer 4-5: Analytical & Dimensional Routing]
+    D --> E[Layer 6: 9-Step Decision Engine + PermissionGate]
+    E --> F[Layer 7: Execution Engine / Skill Orchestrator]
+    F --> G[Layer 8-9: Reflection & Versioned Evolution]
 
-    H[Governance and policy] -. constrains .-> B
-    H -. constrains .-> C
-    H -. constrains .-> D
+    R[ImmutableCoreRules CORE-001..005] -. constrains .-> E
+    R -. constrains .-> F
+    R -. constrains .-> G
 ```
 
-### `core/`: Invariants
-
-Holds the foundational rules governing ZERO's behaviour. Core rules are vendor-independent and stay authoritative across models, tools, skills, and runtime bindings.
-
-Rules use stable identifiers across five families:
-
-- `ID`: identity and scope
-- `RS`: reasoning standards
-- `RH`: reasoning and handling requirements
-- `EX`: execution requirements
-- `VF`: verification and factuality requirements
-
-Platform bindings and skills cannot silently reinterpret, bypass, or weaken these rules.
-
-### `skills/`: Procedures
-
-Holds focused, reusable procedures applying ZERO's rules to concrete tasks. Each skill defines when to run, required inputs, execution steps, and output checks. Skills extend capability without redefining the core.
-
-### `platforms/`: Runtime bindings
-
-Holds mechanics needed to load or run ZERO inside a host environment. Bindings adapt file formats, invocation conventions, and interfaces while keeping core requirements intact.
-
-### `tests/`: Evidence
-
-Holds evaluation criteria, test cases, and expected behavioural evidence. Compliance depends on passing tests, since documentation alone proves nothing.
-
-### `harness/`: Validation and governance
-
-Holds tooling for running and reviewing evaluations, logging gaps, and governing test changes. Keeping the harness separate from the specification prevents test runners from silently altering the rules under test.
-
-## Reasoning protocol
-
-For analytical work, ZERO guides the agent through eight steps:
-
-1. **Define the question.** Set scope, objective, constraints, and terms needing clarification.
-2. **Extract claims.** List material claims alongside the support offered for each.
-3. **Classify information.** Separate observations and verified facts from inferences, assumptions, interpretations, and unknowns.
-4. **Map the system.** Identify actors, incentives, interests, constraints, dependencies, and external conditions.
-5. **Test the reasoning.** Check logic, causal claims, alternative explanations, counterevidence, and consistency.
-6. **Compare explanations.** Judge competing claims by uniform standards and weigh their support.
-7. **State the conclusion.** Report what is supported, what remains uncertain, and what evidence could shift the result.
-8. **Verify the output.** Confirm the response neither overstates evidence nor hides material limits.
-
-Apply this protocol in proportion to the task. Simple factual questions need little overhead, whereas high-impact or contested topics require a fuller evidence trail.
-
-## Cognitive dimensions
-
-ZERO draws on relevant human-inspired cognitive lenses during analysis without treating them as personality simulations or numerical scores of intelligence.
-
-| Dimension | Analytical role |
-|---|---|
-| **IQ (Intellectual)** | Logic, mathematics, abstraction, causal analysis, and structured problem solving. |
-| **EQ (Emotional)** | Recognizing expressed emotional context and adjusting communication while keeping facts accurate. |
-| **SQ (Social)** | Understanding interpersonal dynamics, stakeholder interests, cooperation, conflict, and relationships. |
-| **AQ (Adversity)** | Diagnosing failure, adapting to constraints, recovering from setbacks, and switching away from ineffective strategies. |
-| **Creative CQ (Creative)** | Generating alternatives, combining ideas, design thinking, and finding less obvious solutions. |
-| **Cultural CQ (Cultural)** | Accounting for cultural context without stereotyping or leaning on unsupported assumptions. |
-| **MQ (Moral)** | Checking ethical considerations, harm, consent, privacy, and competing normative criteria. |
-| **PQ (Passion / Curiosity)** | Spotting knowledge gaps, investigating relevant unknowns, and guiding deliberate learning. |
-| **DQ (Digital)** | Understanding software, data structures, APIs, tools, and technical environments. |
-
-These dimensions stay subordinate to ZERO's evidence rules. Emotional context shapes tone and delivery, yet never validates a factual claim; moral or cultural analysis states its criteria and assumptions explicitly instead of disguising contested value judgements as objective fact.
-
-## Practical skills
-
-ZERO separates reasoning standards from execution through operational skills covering areas such as:
-
-- **Research and investigation:** source evaluation, evidence synthesis, and inquiry.
-- **Problem solving:** decomposition, root-cause analysis, hypothesis testing, and option comparison.
-- **Design:** requirements analysis, UI/UX, visual communication, prototyping, and review.
-- **Engineering:** programming, debugging, testing, API integration, and technical documentation.
-- **Communication:** explanation, writing, teaching, and audience-aware presentation.
-- **Operations:** planning, workflow design, troubleshooting, and process improvement.
-
-Each skill defines an actionable procedure covering purpose, triggers, inputs, outputs, prerequisites, execution steps, tool requirements, quality criteria, verification checks, and known failure modes.
-
-### Skill format
-
-Skills use YAML frontmatter with `name` and `description`, followed by procedural steps. Below is a format illustration (this example is not an implemented ZERO skill):
-
-```markdown
----
-name: example-skill
-description: Use when a task requires the defined procedure.
 ---
 
-# Example Skill
+## Requirements
 
-## Purpose
-Describe the capability and its scope.
+- **Python:** `>= 3.11` (tested on Python `3.11.9`)
+- **Runtime Dependencies:** None (`stdlib`-first: `sqlite3`, `ast`, `hashlib`, `unittest`, `subprocess`, `json`)
 
-## Procedure
-1. Identify the task requirements.
-2. Perform the defined steps.
-3. Verify the result against explicit criteria.
+---
 
-## Failure handling
-Describe limitations, recovery steps, and escalation conditions.
+## Developer Installation
+
+### Option 1: Install Direct from GitHub (Unmodified Evaluation Build)
+
+```bash
+pip install git+https://github.com/DeepxkJadhav/Zero-Skills.git
 ```
 
-## Learning and capability development
+### Option 2: Clone Locally & Install Editable
 
-ZERO supports a controlled workflow for identifying missing capabilities and proposing new skills or tools:
-
-```mermaid
-flowchart TD
-    A[Identify capability gap] --> B[Check existing skills and tools]
-    B --> C[Specify the missing capability]
-    C --> D[Research and design]
-    D --> E[Implement in an isolated workspace]
-    E --> F[Test and evaluate]
-    F --> G{Meets acceptance criteria?}
-    G -- No --> H[Revise or reject]
-    H --> E
-    G -- Yes --> I[Review and authorize]
-    I --> J[Version and integrate]
-    J --> K[Monitor outcomes]
-    K --> L[Propose evidence-based improvement]
+```bash
+git clone https://github.com/DeepxkJadhav/Zero-Skills.git
+cd Zero-Skills
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -e .
 ```
 
-Learning relies on verified outcomes rather than self-reported success. Updates must be documented, tested, versioned, and reversible, and every new skill or tool stays subject to core rules and governance checks.
+Verify installation:
 
-## Safety and governance
+```bash
+zero-skills skills
+python -m unittest discover -s tests -v
+```
 
-ZERO enforces strict separation between reasoning rules, execution permissions, and evaluation records:
+---
 
-- **Core integrity:** no skill or runtime binding may weaken or replace a core invariant.
-- **Evidence vs. authority:** evidence supporting a claim never grants permission to act on it.
-- **Least privilege:** tools and bindings receive only the access their defined work requires.
-- **Human approval:** consequential external actions, sensitive access, destructive edits, and permission escalations require authorization.
-- **Auditability:** changes to rules, skills, tests, and governance keep a traceable history.
-- **Reversibility:** skill and tool updates retain rollback support where practical.
-- **Honest reporting:** missing capabilities, failed tests, and open gaps must be reported accurately instead of masked as passes.
+## Developer Quick Start
 
-## Repository layout
+### 1. CLI Commands
 
-Top-level directories separate responsibilities by layer:
+You can invoke the package via `zero-skills` or `python -m zero_skills`:
+
+```bash
+# Inspect registered modular skills
+zero-skills skills
+
+# Execute the cognitive workflow engine on a concrete prompt
+zero-skills --workspace . run "Calculate (18 * 4) + 12"
+
+# Export built-in 16-part skill specifications into .zero/skills/<name>/SKILL.md
+zero-skills --workspace . export-skills
+
+# Run the built-in 17-scenario verification suite
+zero-skills eval
+```
+
+### 2. Python API Integration
+
+```python
+from pathlib import Path
+from zero_skills.cognitive import CognitiveEngine
+from zero_skills.core.models import AttemptRecord
+from zero_skills.memory import MemoryManager
+
+ws = Path("./my_workspace")
+mem = MemoryManager(db_path=ws / ".zero_state" / "memory.sqlite")
+try:
+    engine = CognitiveEngine(workspace_root=ws, memory=mem)
+
+    # Multi-skill workflow execution
+    result = engine.process(
+        "Design a modern observability dashboard for an application",
+        context={"constraints": ["responsive", "high contrast"]},
+    )
+    print("Dimensions:", result.active_dimensions)
+    print("Response:", result.response_text)
+
+    # Failure-loop detection and pivot recovery
+    recovery = engine.process(
+        "Run project test suite",
+        prior_attempts=[
+            AttemptRecord("run_tests", "pytest", False, "CommandNotFound", "pytest not found"),
+            AttemptRecord("run_tests", "pytest", False, "CommandNotFound", "pytest not found"),
+        ],
+    )
+    print("Recovery decision:", recovery.dimension_reports["AQ"]["recovery_decision"])
+finally:
+    mem.close()
+```
+
+### 3. Controlled Staged Skill & Tool Development
+
+High-impact registrations (`ActionCategory.REGISTER_SKILL`, `ActionCategory.ENABLE_TOOL`) are gated behind `PermissionGate`:
+
+```python
+from pathlib import Path
+from zero_skills.core.permissions import ActionCategory, PermissionGate
+from zero_skills.tools import AutonomousToolBuilder, ToolRegistry
+
+ws = Path("./my_workspace")
+gate = PermissionGate(ws, approved_categories=[ActionCategory.ENABLE_TOOL])
+builder = AutonomousToolBuilder(ws, ToolRegistry.with_builtins(ws), gate)
+
+outcome = builder.create_tool(
+    name="slug_normalizer",
+    requirement="Convert headings into lowercase hyphen slugs",
+    description="Normalize text into lowercase hyphenated slugs",
+    input_schema={"title": "str"},
+    output_schema={"slug": "str"},
+    code="def run(p):\n    return {'slug': '-'.join(str(p.get('title', '')).lower().split())}\n",
+    tests_code=(
+        "import unittest\nfrom tool import run\n"
+        "class T(unittest.TestCase):\n"
+        "    def test_ok(self):\n"
+        "        self.assertEqual(run({'title': 'Zero Skills'})['slug'], 'zero-skills')\n"
+    ),
+    validation_cases=[({"title": "Hello World"}, ["slug"])],
+)
+print(outcome["enabled"], outcome["version"])
+```
+
+Run the full runnable walkthrough:
+
+```bash
+python examples/demo_cognitive_workflows.py
+```
+
+---
+
+## Repository Structure
 
 ```text
-ZERO/
-├── core/              # Foundational rules and invariants
-├── skills/            # Reusable task procedures
-├── platforms/         # Runtime-specific bindings
-├── tests/             # Test cases and evaluation criteria
-└── harness/           # Evaluation tooling, configuration and governance
-    ├── config/        # Harness configuration and policy
-    ├── cli.mjs        # Evaluation command-line interface
-    ├── selftest.mjs   # Harness self-test
-    ├── GAPS.md        # Known evaluation and implementation gaps
-    ├── PILOT.md       # Pilot evaluation record
-    └── GOVERNANCE.md  # Evaluation and change governance
+Zero-Skills/
+├── LICENSE                         # Exclusive Proprietary All-Rights-Reserved License
+├── NOTICE                          # Sole Ownership & Attribution Notice (Deepak Sitaram Jadhav)
+├── README.md                       # Developer documentation & installation guide
+├── pyproject.toml                  # Python packaging & console entrypoint metadata
+├── cognitive_architecture.md       # Layered specification & dependency architecture
+├── core_decision_engine.py         # Root compatibility exports
+├── memory.py                       # Root memory compatibility exports
+├── zero_skills/
+│   ├── cli.py                      # `zero-skills` console CLI entrypoint
+│   ├── core/                       # ImmutableCoreRules, EpistemicModels, PermissionGate, SafeMath
+│   ├── memory/                     # Working, Experience, Procedural, Semantic, Preference stores
+│   ├── tools/                      # Built-in tools, ExecutionEngine, 12-step AutonomousToolBuilder
+│   ├── dimensions/                 # IQ, EQ, SQ, AQ, Creative-CQ, Cultural-CQ, MQ, PQ, DQ
+│   ├── skills/                     # 16-part BaseSkill contract, orchestrator, 9-step builder
+│   ├── cognitive/                  # Perception, Reasoning, DecisionEngine, Metacognition, Engine
+│   ├── learning/                   # LearningEvaluator, KnowledgeMaintenance, EvolutionManager
+│   ├── platform/                   # skill_bridge.py & runtime_adapter.py
+│   └── evaluation/                 # 17 deterministic scenarios & metrics runner
+├── .zero/skills/                   # Exported SKILL.md & spec_16.json module bundles
+├── examples/                       # End-to-end developer usage examples
+├── docs/                           # Implementation plan & developer references
+└── tests/                          # 56 stdlib unittest modules covering every layer
 ```
 
-Exact files and subdirectories may change as implementation progresses.
+---
 
-## Project status
+## Core Design Rules
 
-**Stage: specification and evaluation infrastructure in place; operational validation incomplete.**
+- **Strict One-Way Dependency Order:** `core -> memory -> tools | dimensions -> skills -> cognitive -> learning -> platform -> evaluation -> cli` (verified via AST import inspection in `tests/test_cli_and_integration.py`).
+- **Safety & Permission Boundaries:** Deletions outside staging, external communications, publishing, financial actions, security/permission edits, software installation, and sensitive data access require explicit `PermissionGate` authorization.
+- **Tamper Verification:** `ImmutableCoreRules` enforces SHA-256 seal integrity (`allow_rule_override` locked to `False`).
 
-The baseline snapshot recorded on **24 November 2026** reported:
+---
 
-| Area | Reported baseline |
-|---|---:|
-| Repository specification | 24 files |
-| Core rule sets | 5 sets, 68 rules |
-| Reusable skills | 6 |
-| Runtime bindings | 3 |
-| Test suites and evaluation protocol | 3 suites plus protocol |
-| Evaluation harness | 37 files |
-| Pilot cases exercised | 2 of 32 |
+## Exclusive Copyright, Ownership & Restrictions
 
-Both recorded pilot cases failed, so the pilot does not establish operational readiness or compliance. Remaining cases still need execution, failures require investigation, and reported counts must be updated from current test records before relying on this status.
+**Copyright © 2026 Deepak Sitaram Jadhav. All Rights Reserved.**
 
-## Evaluation principles
+- **Sole Owner & Author:** **Deepak Sitaram Jadhav** (`Gujarat, India`, `deepak.s.jadhav07@gmail.com`)
+- **Permitted Developer Access:** Installing an unmodified copy locally from the official repository for local non-commercial execution and compatibility testing only.
+- **Strictly Prohibited Without Prior Written Authorization:**
+  - Copying, duplicating, mirroring, redistributing, selling, or sublicensing any portion of this repository.
+  - Modifying, adapting, or creating derivative software, templates, skill packs, or commercial services based on any file, schema, or architecture in this project.
+  - Extracting modules, code snippets, or 16-part skill definitions into third-party packages or proprietary products.
+  - Removing or altering any copyright headers, [LICENSE](LICENSE), or [NOTICE](NOTICE) files.
 
-ZERO is evaluated through observable behaviour and repeatable checks covering:
-
-- Separating facts, inferences, assumptions, interpretations, and unknowns.
-- Evidence handling, sourcing, and resisting unsupported claims.
-- Logical validity, consistency, and treatment of counterevidence.
-- Even scrutiny across competing positions without false equivalence.
-- Identifying actors, incentives, and constraints.
-- Expressing uncertainty and scope limits accurately.
-- Core rule compliance across skills and platform bindings.
-- Safe tool execution, permission gating, and honest failure reporting.
-- Regression behaviour after rule, skill, or runtime updates.
-
-A small pilot cannot prove broad reliability. Automated checks, deterministic tests, and manual reviews should be reported separately with clear boundaries and limits.
-
-## Contributing and extending ZERO
-
-When adding or changing a component:
-
-1. Place it in the right layer (`core/`, `skills/`, `platforms/`, `tests/`, or `harness/`).
-2. Check existing rules and skills first to avoid duplicating logic.
-3. Preserve stable rule identifiers and document any changes.
-4. Confirm runtime bindings never relax core rules.
-5. Add tests demonstrating the intended behaviour.
-6. Document limitations, dependencies, and migration impact.
-7. Keep governance and evaluation logs synchronized with the change.
-
-Core rule edits need extra review because every skill and platform binding depends on them.
-
-## Design philosophy
-
-ZERO aims to make agent reasoning disciplined and accountable, using explicit rules, executable procedures, and test evidence instead of personality labels or self-assessment.
-
-<div align="center">
-
-**ZERO**  
-*Evidence over assertion. Clarity over rhetoric. Consistency over convenience.*
-
-</div>
+For commercial licensing, enterprise partnerships, or written permissions, contact **deepak.s.jadhav07@gmail.com**.

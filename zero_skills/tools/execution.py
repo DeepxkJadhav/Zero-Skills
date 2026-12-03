@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """Layer 7 Execution Engine: permission checks, loop guarding, execution, and verification."""
 
 from __future__ import annotations

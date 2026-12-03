@@ -72,10 +72,10 @@ class SkillDefinition:
                 )
 
     def to_skill_markdown(self) -> str:
-        """Render standard agentskills.io SKILL.md format preserving all 16 operational sections."""
+        """Render standard SKILL.md bundle format preserving all 16 operational sections."""
         desc = self.description_and_activation.replace('"', "'")
         sections = [
-            f"---\nname: {self.name}\ndescription: \"{desc}\"\n---",
+            f"---\nname: {self.name}\ndescription: \"{desc}\"\n---\n<!-- Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved. See LICENSE. -->",
             f"# {self.name}",
             f"## 1. Name\n`{self.name}` (v{self.version}, domain: `{self.domain}`)",
             f"## 2. Purpose\n{self.purpose}",

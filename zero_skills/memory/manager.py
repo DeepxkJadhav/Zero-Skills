@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """Unified MemoryManager coordinates Layer 3 retrieval across all memory stores."""
 
 from __future__ import annotations

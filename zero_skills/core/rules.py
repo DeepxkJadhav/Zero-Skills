@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """Immutable core cognitive rules and cryptographic integrity verification.
 
 Layer 0 module: has no dependencies on memory, skills, tools, or platform layers.

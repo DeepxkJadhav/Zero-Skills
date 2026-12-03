@@ -1,0 +1,21 @@
+OWNERSHIP AND COPYRIGHT NOTICE
+==============================
+
+Project: Zero-Skills (`zero-skills`)
+Sole Author & Exclusive Rights Holder: Deepak Sitaram Jadhav
+Location: Gujarat, India
+Email: deepak.s.jadhav07@gmail.com
+Repository: https://github.com/DeepxkJadhav/Zero-Skills
+
+Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+
+Every individual file, directory, Python module (`zero_skills/*`), root wrapper,
+skill specification (`.zero/skills/*`), architectural document, test case
+(`tests/*`), example script (`examples/*`), packaging definition
+(`pyproject.toml`), and evaluation harness component contained in this repository
+is wholly authored by and belongs exclusively to Deepak Sitaram Jadhav.
+
+Unauthorized copying, cloning for redistribution, re-publishing, modification,
+extraction into other libraries, commercial deployment, or creation of derivative
+works in whole or in part is strictly prohibited without prior written consent
+from the copyright owner. See LICENSE for full binding terms.

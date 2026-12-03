@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """Cognitive Engine: Layers 1-9 integrated decision-making and metacognition."""
 
 from zero_skills.cognitive.decision import DecisionEngine

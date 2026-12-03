@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """Core CognitiveBackend protocol and deterministic LocalAnalyticalBackend."""
 
 from __future__ import annotations
@@ -6,7 +9,7 @@ from typing import Any, Dict, List, Protocol
 
 
 class CognitiveBackend(Protocol):
-    """Protocol for attaching an external LLM reasoning adapter under hard core boundaries."""
+    """Protocol for attaching an external analytical reasoning adapter under hard core boundaries."""
 
     def backend_info(self) -> Dict[str, Any]: ...
 
@@ -14,14 +17,14 @@ class CognitiveBackend(Protocol):
 
 
 class LocalAnalyticalBackend:
-    """Deterministic standalone backend when no external LLM API runtime is connected."""
+    """Deterministic standalone backend when no external reasoning runtime is connected."""
 
     def backend_info(self) -> Dict[str, Any]:
         return {
             "mode": "local_deterministic",
-            "external_llm_connected": False,
+            "external_backend_connected": False,
             "limitation": (
-                "No external LLM provider connected; cognitive layers operate using deterministic "
+                "No external backend connected; cognitive layers operate using deterministic "
                 "AST, graph, constraint, and rule-based analytical processors."
             ),
         }

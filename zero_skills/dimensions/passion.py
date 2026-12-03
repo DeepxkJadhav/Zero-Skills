@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """H. Passion & Curiosity Intelligence (PQ): scoped knowledge-gap detection & learning goals."""
 
 from __future__ import annotations

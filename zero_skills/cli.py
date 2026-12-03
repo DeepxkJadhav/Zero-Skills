@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """Command-line interface for Zero-Skills cognitive engine, skills, and evaluations."""
 
 from __future__ import annotations
@@ -10,7 +13,7 @@ from typing import List, Optional
 from zero_skills.cognitive import CognitiveEngine
 from zero_skills.evaluation import EvaluationSuiteRunner
 from zero_skills.memory.manager import MemoryManager
-from zero_skills.platform import export_skill_to_antigravity
+from zero_skills.platform import export_skill_to_workspace
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -23,7 +26,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     sub.add_parser("eval", help="Execute all 17 evaluation scenarios and print 11 metrics")
     sub.add_parser("skills", help="List registered modular practical skills")
-    sub.add_parser("export-skills", help="Export built-in skills to .agents/skills/ SKILL.md format")
+    sub.add_parser("export-skills", help="Export built-in skills to .zero/skills/ SKILL.md format")
 
     args = parser.parse_args(argv)
     ws = Path(args.workspace).resolve()
@@ -50,7 +53,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
         if args.command == "export-skills":
             exported = [
-                str(export_skill_to_antigravity(s, ws))
+                str(export_skill_to_workspace(s, ws))
                 for s in engine.skill_registry.list_skills()
             ]
             print(json.dumps({"exported_count": len(exported), "paths": exported}, indent=2))

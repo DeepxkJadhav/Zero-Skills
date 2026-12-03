@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """D. Adversity Intelligence (AQ): failure diagnosis, loop detection, and adaptive recovery."""
 
 from __future__ import annotations

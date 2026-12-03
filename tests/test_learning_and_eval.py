@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 import tempfile
 import unittest
 from pathlib import Path
@@ -5,7 +8,7 @@ from pathlib import Path
 from zero_skills.learning import EvolutionManager, KnowledgeMaintenance, LearningEvaluator
 from zero_skills.memory.manager import MemoryManager
 from zero_skills.memory.stores import MemoryProvenance
-from zero_skills.platform import LocalAnalyticalBackend, discover_workspace_skills, export_skill_to_antigravity
+from zero_skills.platform import LocalAnalyticalBackend, discover_workspace_skills, export_skill_to_workspace
 from zero_skills.skills import SkillRegistry
 from zero_skills.evaluation import EvaluationSuiteRunner
 
@@ -92,18 +95,18 @@ class TestLearningPlatformAndEvaluation(unittest.TestCase):
         with self.assertRaises(PermissionError):
             evo.attempt_core_rule_modification("zero_skills/core/rules.py", "override")
 
-    def test_antigravity_bridge_exports_and_discovers_skill_md(self):
+    def test_workspace_bridge_exports_and_discovers_skill_md(self):
         reg = SkillRegistry.with_builtins()
         skill = reg.get("problem-decomposition")
         assert skill is not None
-        exported_dir = export_skill_to_antigravity(skill, self.ws)
+        exported_dir = export_skill_to_workspace(skill, self.ws)
         self.assertTrue((exported_dir / "SKILL.md").exists())
         discovered = discover_workspace_skills(self.ws)
         self.assertEqual(len(discovered), 1)
         self.assertEqual(discovered[0]["name"], "problem-decomposition")
 
         backend = LocalAnalyticalBackend()
-        self.assertFalse(backend.backend_info()["external_llm_connected"])
+        self.assertFalse(backend.backend_info()["external_backend_connected"])
 
     def test_evaluation_suite_runs_all_17_scenarios_and_computes_11_metrics(self):
         runner = EvaluationSuiteRunner(workspace_root=self.ws)

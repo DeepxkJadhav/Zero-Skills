@@ -1,0 +1,60 @@
+{
+  "copyright": "Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved. See LICENSE.",
+  "name": "debugging-and-verification",
+  "purpose": "Inspect source code and run automated tests to verify behavior or isolate defects.",
+  "description_and_activation": "Debugging and QA verification skill. Activate to inspect code defects or run unit test verification.",
+  "required_knowledge": [
+    "AST fault isolation",
+    "Python unittest execution"
+  ],
+  "required_inputs": [
+    "objective"
+  ],
+  "preconditions_and_dependencies": [
+    "code_static_analyzer or test_runner available"
+  ],
+  "execution_procedure": [
+    "Inspect target code via code_static_analyzer if source code is provided.",
+    "Execute unittest suite via test_runner when test_dir is provided.",
+    "Report exact observed results without guessing."
+  ],
+  "available_tools": [
+    "code_static_analyzer",
+    "test_runner",
+    "workspace_inspect"
+  ],
+  "decision_rules": [
+    "Never report tests passing unless test_runner executed and returned exit code 0"
+  ],
+  "quality_criteria": [
+    "Exact AST or test_runner evidence included in artifacts"
+  ],
+  "verification_procedure": [
+    "Verify tool outputs carry verified=True"
+  ],
+  "common_failure_cases": [
+    "Missing test directory or syntax errors in source"
+  ],
+  "recovery_procedures": [
+    "Probe workspace structure first to locate valid test directories"
+  ],
+  "learning_mechanisms": [
+    "Log defect signatures to ExperienceMemory"
+  ],
+  "example_tasks": [
+    "Verify synthesized code and run tests"
+  ],
+  "automated_tests": [
+    "tests/test_skills.py::TestPracticalSkillEngine"
+  ],
+  "domain": "technical",
+  "triggers": [
+    "debug",
+    "verify",
+    "test",
+    "qa",
+    "fix bug",
+    "check code"
+  ],
+  "version": 1
+}

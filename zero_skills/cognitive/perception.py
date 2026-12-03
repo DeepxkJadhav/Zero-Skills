@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """Layer 1 (Perception & Context) and Layer 2 (Comprehension)."""
 
 from __future__ import annotations
