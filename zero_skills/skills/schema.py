@@ -111,15 +111,45 @@ class SkillInput:
 
 @dataclass
 class SkillOutput:
-    """Structured output returned by a skill for downstream skill handoffs and verification."""
+    """Structured output returned by a skill with separated execution and verification states."""
 
     skill_name: str
     success: bool
     summary: str
     artifacts: Dict[str, Any] = field(default_factory=dict)
     verified: bool = False
+    skill_selected: bool = True
+    skill_executed: bool = True
+    skill_execution_succeeded: Optional[bool] = None
+    skill_artifact_verified: bool = False
+    user_task_outcome_verified: bool = False
+    verification_performed: bool = False
+    verification_evidence: List[str] = field(default_factory=list)
+    verification_notes: str = ""
     warnings: List[str] = field(default_factory=list)
     error: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if self.skill_execution_succeeded is None:
+            self.skill_execution_succeeded = self.success
+        if self.verified and not self.skill_artifact_verified:
+            self.skill_artifact_verified = True
+        if self.skill_artifact_verified or self.user_task_outcome_verified:
+            self.verification_performed = True
+
+    def verification_state(self) -> Dict[str, Any]:
+        """Return explicit 5-state verification breakdown."""
+        return {
+            "skill_name": self.skill_name,
+            "skill_selected": self.skill_selected,
+            "skill_executed": self.skill_executed,
+            "skill_execution_succeeded": bool(self.skill_execution_succeeded),
+            "skill_artifact_verified": self.skill_artifact_verified,
+            "user_task_outcome_verified": self.user_task_outcome_verified,
+            "verification_performed": self.verification_performed,
+            "verification_evidence": list(self.verification_evidence),
+            "verification_notes": self.verification_notes,
+        }
 
 
 class BaseSkill(ABC):
@@ -136,8 +166,12 @@ class BaseSkill(ABC):
         raise NotImplementedError
 
     def verify(self, output: SkillOutput) -> bool:
-        """Verify quality criteria on produced artifacts."""
-        return output.success and bool(output.summary.strip())
+        """Verify quality criteria using explicit verification evidence rather than equating execution with verification."""
+        if not output.success or not bool(output.summary.strip()):
+            return False
+        if not output.verification_evidence:
+            return False
+        return bool(output.skill_artifact_verified or output.verified)
 
     def recover(self, error: str, skill_input: SkillInput, executor: ExecutionEngine) -> SkillOutput:
         """Attempt structured fallback recovery if primary execution fails."""

@@ -76,7 +76,12 @@ class ProblemDecompositionSkill(BaseSkill):
             success=True,
             summary=f"Decomposed objective into {len(stages)} ordered subgoals.",
             artifacts={"subgoals": stages, "constraints": constraints},
-            verified=True,
+            verified=False,
+            skill_artifact_verified=False,
+            user_task_outcome_verified=False,
+            verification_performed=False,
+            verification_evidence=[],
+            verification_notes="Structural subgoal decomposition produced; no automated verification executed.",
         )
         out.verified = self.verify(out)
         return out
@@ -132,6 +137,7 @@ class RootCauseAnalysisSkill(BaseSkill):
             cause = "Logic, input contract, or configuration mismatch"
             test = "Run minimal isolated unit test on failing input"
 
+        evidence = ["structured_data:metrics_computed"] if stats is not None else []
         out = SkillOutput(
             skill_name=self.definition.name,
             success=True,
@@ -141,7 +147,16 @@ class RootCauseAnalysisSkill(BaseSkill):
                 "verification_test": test,
                 "metrics_summary": stats,
             },
-            verified=True,
+            verified=False,
+            skill_artifact_verified=bool(stats is not None),
+            user_task_outcome_verified=False,
+            verification_performed=bool(evidence),
+            verification_evidence=evidence,
+            verification_notes=(
+                "Statistical metrics computed, but root-cause hypothesis remains unverified until tested."
+                if stats is not None
+                else "Candidate hypothesis formulated without external verification; empirical check required."
+            ),
         )
         out.verified = self.verify(out)
         return out

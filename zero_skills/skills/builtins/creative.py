@@ -84,7 +84,12 @@ class UIUXArchitectureDesignSkill(BaseSkill):
                 "interaction_states": ["loading", "empty", "populated", "error_with_recovery"],
                 "a11y_rules": a11y_rules,
             },
-            verified=True,
+            verified=False,
+            skill_artifact_verified=False,
+            user_task_outcome_verified=False,
+            verification_performed=False,
+            verification_evidence=[],
+            verification_notes="Conceptual UI/UX architecture produced; no visual/browser verification executed.",
         )
         out.verified = self.verify(out)
         return out

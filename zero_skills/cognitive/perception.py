@@ -156,9 +156,37 @@ class ComprehensionLayer:
             "Respect all explicit and mandatory constraints.",
         ]
 
+        has_math_expr = bool(self._MATH_EXPR_RE.search(cleaned_math_text))
+        classification = _classify_intent_and_requirements(
+            text=text,
+            lower=lower,
+            detected_domain=domain,
+            has_math_expr=has_math_expr,
+        )
+        effective_domain = str(classification["effective_domain"])
+        intent_type = str(classification["intent_type"])
+        complexity_level = str(classification["complexity_level"])
+        direct_eligible = bool(classification["direct_response_eligible"])
+        requires_skills = bool(classification["requires_practical_skills"])
+        requires_tools = bool(classification["requires_external_tools"])
+        routing_rationale = list(classification["routing_rationale"])
+
+        if (
+            intent_type in ("simple_factual", "explanation_educational", "research")
+            and not re.search(r"\b(?:it|this|that)\b", lower)
+        ):
+            ambiguity_score = min(ambiguity_score, 0.25)
+            ambiguities = [a for a in ambiguities if "too short" not in a.lower()]
+
         return ComprehensionResult(
             objective=text,
-            domain=domain,
+            domain=effective_domain,
+            intent_type=intent_type,
+            complexity_level=complexity_level,
+            direct_response_eligible=direct_eligible,
+            requires_practical_skills=requires_skills,
+            requires_external_tools=requires_tools,
+            routing_rationale=routing_rationale,
             explicit_constraints=explicit_constraints,
             implicit_constraints=implicit_constraints,
             success_criteria=success_criteria,
@@ -166,3 +194,250 @@ class ComprehensionLayer:
             ambiguity_score=ambiguity_score,
             stakeholders=stakeholders,
         )
+
+
+def _classify_intent_and_requirements(
+    text: str,
+    lower: str,
+    detected_domain: str,
+    has_math_expr: bool,
+) -> Dict[str, Any]:
+    """Classify request intent, complexity, and genuine capability needs before skill selection."""
+    has_stats_array = bool(re.search(r"\[[0-9\.,\s\-]{3,}\]", text))
+    has_code_block = "```" in text
+    has_file_ref = bool(re.search(r"\b[\w\-./\\]+\.(?:py|js|ts|tsx|jsx|html|css|json|yaml|yml|sql|md|sh)\b", lower))
+
+    wants_skill_dev = bool(
+        re.search(
+            r"\b(?:develop|create|build|add|design|register)\s+(?:a\s+|an\s+)?(?:new\s+)?"
+            r"(?:practical\s+|reusable\s+|custom\s+|modular\s+)?skill\b",
+            lower,
+        )
+    )
+    wants_tool_dev = bool(
+        re.search(
+            r"\b(?:develop|create|build|add|design|enable)\s+(?:a\s+|an\s+)?(?:new\s+)?"
+            r"(?:specialized\s+|custom\s+|autonomous\s+|utility\s+)?tool\b",
+            lower,
+        )
+    )
+    wants_ui_or_website = detected_domain == "design" or bool(
+        re.search(
+            r"\b(?:website|web\s*page|landing\s*page|dashboard|ui/ux|wireframe|mockup|frontend|responsive\s+layout)\b",
+            lower,
+        )
+    )
+    wants_comm_draft = bool(
+        re.search(
+            r"\b(?:write|draft|compose|send|reply\s+to)\b.{0,45}\b(?:email|letter|memo|apology|stakeholder|client|message)\b",
+            lower,
+        )
+    )
+    wants_multi_stage = bool(
+        re.search(
+            r"\b(?:multi-?stage|complex\s+(?:multi-?stage|operational)|end-to-end|orchestrat|migration|rollout|roadmap|workflow)\b",
+            lower,
+        )
+    ) or (
+        bool(re.search(r"\b(?:deploy|architecture|pipeline|service)\b", lower))
+        and bool(re.search(r"\b(?:and\s+then|followed\s+by|rollback|stages?|phases?)\b", lower))
+    )
+    wants_technical = has_code_block or has_file_ref or bool(
+        re.search(
+            r"\b(?:debug|fix\s+(?:a\s+|the\s+|this\s+|my\s+)?(?:python|bug|error|code|program|script|function|test|issue)|"
+            r"fix\s+it|refactor|traceback|syntaxerror|nameerror|typeerror|pytest|unittest|"
+            r"run\s+(?:the\s+)?(?:project\s+)?tests?|workspace|inspect\s+workspace|confirm\s+delete|"
+            r"pip-?install|small\s+utility|script|api\s+schema|deploy|integrate\s+with)\b",
+            lower,
+        )
+    ) or bool(re.search(r"\b(?:build|implement|write)\s+(?:a\s+|an\s+)?(?:python|script|module|cli|api|service|utility|validator|function|program)\b", lower))
+    wants_math = has_math_expr or has_stats_array or detected_domain == "math" or bool(
+        re.search(
+            r"\b(?:calculate|compute\s+(?:the\s+)?(?:mean|median|average|sum|total|value|ratio|variance|probability)|"
+            r"solve\s+(?:a\s+|the\s+|this\s+)?math|arithmetic|equation|median|mean)\b",
+            lower,
+        )
+    )
+    wants_research = bool(
+        re.search(
+            r"\b(?:research|investigate|unfamiliar\s+technolog|unknown\s+\w+|explore\s+unfamiliar|"
+            r"literature|survey|compare\s+\w+\s+frameworks?)\b",
+            lower,
+        )
+    )
+    wants_simple_factual = bool(
+        re.search(
+            r"(?:\bword\s+meaning\b|\bsimple\s+(?:word|definition|meaning)\b|\bmeaning\s+of\b|"
+            r"\bdefinition\s+of\b|\bdefine\b|^(?:what\s+(?:is|are)|who\s+(?:is|are|was)|when\s+(?:was|did)|where\s+is)\b)",
+            lower,
+        )
+    )
+    wants_explanation = bool(
+        re.search(r"\b(?:explain|how\s+does|how\s+do|why\s+does|why\s+do|teach\s+me|in\s+simple\s+terms)\b", lower)
+    )
+    wants_analytical = wants_math or bool(
+        re.search(r"\b(?:analyz|trade-?off|contradict|correlation|causation|probability|determin\w+\s+whether)\b", lower)
+    )
+    wants_creative_prose = bool(
+        re.search(r"\b(?:brainstorm|story|poem|haiku|slogan|tagline)\b", lower)
+    )
+
+    if wants_skill_dev:
+        return {
+            "effective_domain": "operational" if detected_domain == "general" else detected_domain,
+            "intent_type": "skill_development",
+            "complexity_level": "high",
+            "direct_response_eligible": False,
+            "requires_practical_skills": True,
+            "requires_external_tools": True,
+            "routing_rationale": [
+                "Intent classified as skill_development: modular skill lifecycle and approval rules apply."
+            ],
+        }
+    if wants_tool_dev:
+        return {
+            "effective_domain": "technical",
+            "intent_type": "tool_development",
+            "complexity_level": "high",
+            "direct_response_eligible": False,
+            "requires_practical_skills": True,
+            "requires_external_tools": True,
+            "routing_rationale": [
+                "Intent classified as tool_development: code synthesis, AST/test verification, and tool gate apply."
+            ],
+        }
+    if wants_multi_stage:
+        eff = detected_domain if detected_domain != "general" else "operational"
+        return {
+            "effective_domain": eff,
+            "intent_type": "multi_stage_operational",
+            "complexity_level": "high",
+            "direct_response_eligible": False,
+            "requires_practical_skills": True,
+            "requires_external_tools": wants_technical or wants_ui_or_website,
+            "routing_rationale": [
+                "Intent classified as multi_stage_operational: ordered decomposition and stage planning required."
+            ],
+        }
+    if wants_ui_or_website:
+        eff = "math" if (has_math_expr and detected_domain == "math") else "design"
+        return {
+            "effective_domain": eff,
+            "intent_type": "creative",
+            "complexity_level": "high",
+            "direct_response_eligible": False,
+            "requires_practical_skills": True,
+            "requires_external_tools": True,
+            "routing_rationale": [
+                "Intent classified as creative (UI/website architecture): design and verified structure skills required."
+            ],
+        }
+    if wants_comm_draft and not wants_technical:
+        return {
+            "effective_domain": "communication",
+            "intent_type": "creative",
+            "complexity_level": "medium",
+            "direct_response_eligible": False,
+            "requires_practical_skills": True,
+            "requires_external_tools": False,
+            "routing_rationale": [
+                "Intent classified as creative (structured communication): communication framing selected without dev tools."
+            ],
+        }
+    if wants_technical:
+        eff = "operational" if "test" in lower and "workspace" in lower and detected_domain == "operational" else "technical"
+        return {
+            "effective_domain": eff,
+            "intent_type": "technical",
+            "complexity_level": "high" if (has_code_block or has_file_ref) else "medium",
+            "direct_response_eligible": False,
+            "requires_practical_skills": True,
+            "requires_external_tools": True,
+            "routing_rationale": [
+                "Intent classified as technical: diagnostic, verification, or implementation capability required."
+            ],
+        }
+    if wants_research and not (has_math_expr or has_stats_array):
+        return {
+            "effective_domain": "general",
+            "intent_type": "research",
+            "complexity_level": "medium",
+            "direct_response_eligible": True,
+            "requires_practical_skills": False,
+            "requires_external_tools": False,
+            "routing_rationale": [
+                "Intent classified as research: apply epistemic/unknown boundaries directly; no web-search tool exists in builtins."
+            ],
+        }
+    if wants_math:
+        return {
+            "effective_domain": "math",
+            "intent_type": "analytical_reasoning",
+            "complexity_level": "medium",
+            "direct_response_eligible": not (has_math_expr or has_stats_array),
+            "requires_practical_skills": False,
+            "requires_external_tools": has_math_expr or has_stats_array,
+            "routing_rationale": [
+                "Intent classified as analytical_reasoning (quantitative): use deterministic math/stats tools without code synthesis skills."
+            ],
+        }
+    if wants_simple_factual:
+        return {
+            "effective_domain": "general",
+            "intent_type": "simple_factual",
+            "complexity_level": "low",
+            "direct_response_eligible": True,
+            "requires_practical_skills": False,
+            "requires_external_tools": False,
+            "routing_rationale": [
+                "Intent classified as simple_factual: respond directly under core rules without activating practical skills or dev tools."
+            ],
+        }
+    if wants_explanation:
+        return {
+            "effective_domain": "general",
+            "intent_type": "explanation_educational",
+            "complexity_level": "low",
+            "direct_response_eligible": True,
+            "requires_practical_skills": False,
+            "requires_external_tools": False,
+            "routing_rationale": [
+                "Intent classified as explanation_educational: respond clearly and directly under core rules without unnecessary skills or dev tools."
+            ],
+        }
+    if wants_analytical:
+        return {
+            "effective_domain": detected_domain,
+            "intent_type": "analytical_reasoning",
+            "complexity_level": "medium",
+            "direct_response_eligible": True,
+            "requires_practical_skills": False,
+            "requires_external_tools": False,
+            "routing_rationale": [
+                "Intent classified as analytical_reasoning: structured reasoning under core rules without boilerplate code generation."
+            ],
+        }
+    if wants_creative_prose:
+        return {
+            "effective_domain": "general",
+            "intent_type": "creative",
+            "complexity_level": "low",
+            "direct_response_eligible": True,
+            "requires_practical_skills": False,
+            "requires_external_tools": False,
+            "routing_rationale": [
+                "Intent classified as creative (direct prose): respond directly without engineering skills or tools."
+            ],
+        }
+    fallback_intent = "simple_factual" if len(text.split()) <= 18 else "explanation_educational"
+    return {
+        "effective_domain": "general",
+        "intent_type": fallback_intent,
+        "complexity_level": "low",
+        "direct_response_eligible": True,
+        "requires_practical_skills": False,
+        "requires_external_tools": False,
+        "routing_rationale": [
+            f"Intent classified as {fallback_intent}: no specialized capability triggered; direct core-rule response permitted."
+        ],
+    }

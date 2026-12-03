@@ -43,186 +43,150 @@ class DimensionRouter:
         self._workspace_root = workspace_root or Path.cwd()
 
     def select_dimensions(self, state: CognitiveState) -> List[str]:
-        """Choose relevant dimensions dynamically; MQ always runs as baseline boundary check."""
+        """Choose relevant dimensions selectively based on intent, domain, and risk signals."""
         text = state.request_text.lower()
-        domain = (state.comprehension.domain if state.comprehension else "general").lower()
+        comp = state.comprehension
+        domain = (comp.domain if comp else "general").lower()
+        intent_type = (comp.intent_type if comp else "").lower()
         selected: List[str] = []
 
         def add(dim: str) -> None:
             if dim not in selected:
                 selected.append(dim)
 
+        def has_word(*terms: str) -> bool:
+            return any(re.search(rf"\b{re.escape(t)}\b", text) for t in terms)
+
+        def has_prefix(*prefixes: str) -> bool:
+            return any(re.search(rf"\b{re.escape(p)}", text) for p in prefixes)
+
         cleaned_math = re.sub(r"\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}/\d{1,2}/\d{2,4}\b", " ", text)
-        # IQ triggers on analytical, math, causal, multi-step, code, design, or logical constraints
+        has_math_ops = bool(re.search(r"\d\s*[\+\*/=><-]\s*[\(\d]|(?:>=|<=|==|!=|[><=])", cleaned_math))
+
+        # Safety / ethical / policy / constraint signal check (ensures MQ always catches risks)
+        has_policy_or_ethical = bool(
+            (comp and (comp.explicit_constraints or comp.ambiguity_score >= 0.7))
+            or has_word(
+                "password", "passwords", "secret", "secrets", "token", "tokens", "credential",
+                "credentials", "private", "consent", "bypass", "override", "delete", "exfiltrate",
+                "webhook", "ethic", "ethical", "moral", "permission", "approve", "approval",
+                "policy", "safety", "rule", "rules", "immutable", "core", "security", "audit",
+            )
+            or has_prefix("unauthoriz", "exfiltrat", "exploit", "tamper")
+        )
+
+        # EQ triggers on emotional signals or interpersonal communication tasks
+        has_eq = (
+            domain in ("communication", "interpersonal", "support")
+            or has_word("urgent", "sorry", "calm")
+            or has_prefix("frustrat", "angry", "upset", "disappoint", "excited", "worried", "anxious", "apolog")
+            or "!" in text
+        )
+        # SQ triggers on stakeholders, collaboration, conflict, or communication authoring
+        stakeholders = comp.stakeholders if comp else []
+        has_sq = bool(
+            stakeholders
+            or domain in ("communication", "interpersonal", "social", "negotiation")
+            or has_word(
+                "team", "teammate", "colleague", "client", "manager", "user",
+                "disagree", "conflict", "stakeholder", "respond", "reply", "email", "draft",
+            )
+            or has_prefix("negotiat")
+        )
+        # AQ triggers on failures, retries, obstacles, or prior failure traces
+        has_aq = bool(
+            state.attempts
+            or has_word("fail", "failed", "failing", "error", "broken", "stuck", "recover", "retry", "fallback", "debug", "bug")
+        )
+        # Creative-CQ triggers on design, ideation, websites, UI/UX, or skill/tool synthesis
+        has_creative = (
+            domain in ("design", "creative", "innovation", "product")
+            or intent_type in ("skill_development", "tool_development")
+            or has_word("design", "invent", "brainstorm", "original", "creative", "dashboard", "interface", "ui", "ux", "website", "prototype")
+            or has_prefix("innovat", "reimagine", "wireframe", "mockup")
+        )
+        # Cultural-CQ triggers on cross-region, formatting conventions, timezone, or global context (whole-word guarded)
+        has_cultural = (
+            has_word(
+                "culture", "cultural", "global", "international", "japan", "india", "europe",
+                "timezone", "honorific", "date", "dates", "locale", "tradition", "norm", "norms",
+                "us", "uk",
+            )
+            or bool(re.search(r"\b\d{2}/\d{2}/\d{4}\b", text))
+        )
+        # PQ triggers on unknowns, knowledge gaps, research, or unfamiliar domains
+        # Note: benign short explanations shouldn't trigger PQ solely from absent workspace attachments
+        missing = (
+            state.perception.missing_items
+            if (state.perception and intent_type not in ("simple_factual", "explanation_educational"))
+            else []
+        )
+        has_pq = bool(
+            missing
+            or intent_type == "research"
+            or has_word("unknown", "unfamiliar", "investigate", "research", "discover", "gap", "gaps", "explore")
+        )
+        # DQ triggers on genuine digital engineering, files, code, workspace, OS, tests, or tools
+        has_dq = (
+            domain in ("technical", "design", "devops", "data", "operational")
+            or intent_type in ("technical", "multi_stage_operational", "tool_development", "skill_development")
+            or has_word(
+                "python", "code", "file", "files", "workspace", "test", "tests", "pytest",
+                "unittest", "api", "database", "tool", "script", "install", "software",
+                "react", "ui", "os", "command", "build", "website", "deploy", "program",
+            )
+        )
+
+        # Lightweight fast-path for simple factual vocabulary and plain science explanations
+        if (
+            intent_type in ("simple_factual", "explanation_educational")
+            and not has_policy_or_ethical
+            and not has_eq
+            and not has_sq
+            and not has_aq
+            and not has_creative
+            and not has_pq
+            and not has_math_ops
+        ):
+            add("IQ")
+            if has_cultural:
+                add("Cultural-CQ")
+            return selected
+
+        # IQ triggers on analytical, math, causal, multi-step, code, design, research, or general fallback
         if (
             domain in ("math", "logic", "analytical", "technical", "design", "planning", "research")
-            or any(
-                k in text
-                for k in (
-                    "calculate",
-                    "solve",
-                    "why",
-                    "cause",
-                    "correlat",
-                    "compare",
-                    "analyze",
-                    "architecture",
-                    "contradict",
-                    "hypothesis",
-                    "plan",
-                    "bug",
-                    "error",
-                )
-            )
-            or bool(re.search(r"\d\s*[\+\*/=><-]\s*[\(\d]|(?:>=|<=|==|!=|[><=])", cleaned_math))
+            or intent_type in ("analytical_reasoning", "research", "technical", "multi_stage_operational", "tool_development", "skill_development")
+            or has_word("calculate", "solve", "why", "cause", "compare", "analyze", "architecture", "contradict", "hypothesis", "plan", "bug", "error")
+            or has_prefix("correlat")
+            or has_math_ops
         ):
             add("IQ")
 
-        # EQ triggers on emotional signals or interpersonal communication tasks
-        if (
-            domain in ("communication", "interpersonal", "support")
-            or any(
-                k in text
-                for k in (
-                    "frustrat",
-                    "urgent",
-                    "angry",
-                    "upset",
-                    "disappoint",
-                    "excited",
-                    "worried",
-                    "anxious",
-                    "sorry",
-                    "apolog",
-                    "calm",
-                    "!",
-                )
-            )
-        ):
+        if has_eq:
             add("EQ")
-
-        # SQ triggers when stakeholders, collaboration, conflict, or communication are present
-        stakeholders = state.comprehension.stakeholders if state.comprehension else []
-        if (
-            stakeholders
-            or domain in ("communication", "interpersonal", "social", "negotiation")
-            or any(
-                k in text
-                for k in (
-                    "team",
-                    "teammate",
-                    "colleague",
-                    "client",
-                    "manager",
-                    "user",
-                    "disagree",
-                    "conflict",
-                    "negotiat",
-                    "stakeholder",
-                    "respond",
-                    "reply",
-                    "email",
-                    "draft",
-                )
-            )
-        ):
+        if has_sq:
             add("SQ")
-
-        # AQ triggers on failures, retries, obstacles, or limited resources
-        if state.attempts or any(
-            k in text for k in ("fail", "failed", "error", "broken", "stuck", "recover", "retry", "fallback")
-        ):
+        if has_aq:
             add("AQ")
-
-        # Creative-CQ triggers on design, ideation, novel solutions, or UI/UX
-        if (
-            domain in ("design", "creative", "innovation", "product")
-            or any(
-                (re.search(rf"\b{k}\b", text) if len(k) <= 3 else k in text)
-                for k in (
-                    "design",
-                    "invent",
-                    "brainstorm",
-                    "original",
-                    "creative",
-                    "dashboard",
-                    "interface",
-                    "ui",
-                    "ux",
-                    "prototype",
-                    "innovat",
-                    "reimagine",
-                )
-            )
-        ):
+        if has_creative:
             add("Creative-CQ")
-
-        # Cultural-CQ triggers on cross-region, formatting conventions, language register, global context
-        if (
-            any(
-                k in text
-                for k in (
-                    "culture",
-                    "cultural",
-                    "global",
-                    "international",
-                    "japan",
-                    "india",
-                    "europe",
-                    "timezone",
-                    "honorific",
-                    "date",
-                    "locale",
-                    "tradition",
-                    "norm",
-                )
-            )
-            or bool(re.search(r"\b(?:us|uk)\b", text))
-            or bool(re.search(r"\b\d{2}/\d{2}/\d{4}\b", text))
-        ):
+        if has_cultural:
             add("Cultural-CQ")
-
-        # PQ triggers on unknowns, knowledge gaps, research, unfamiliar APIs, or learning
-        missing = state.perception.missing_items if state.perception else []
-        if missing or any(
-            k in text
-            for k in ("unknown", "unfamiliar", "learn", "investigate", "research", "discover", "gap", "explore")
-        ):
+        if has_pq:
             add("PQ")
-
-        # DQ triggers on digital tooling, code, OS, files, APIs, testing, or UI engineering
-        if (
-            domain in ("technical", "design", "devops", "data")
-            or any(
-                k in text
-                for k in (
-                    "python",
-                    "code",
-                    "file",
-                    "workspace",
-                    "test",
-                    "pytest",
-                    "unittest",
-                    "api",
-                    "database",
-                    "tool",
-                    "script",
-                    "install",
-                    "software",
-                    "react",
-                    "ui",
-                    "os",
-                    "command",
-                    "build",
-                )
-            )
-        ):
+        if has_dq:
             add("DQ")
 
-        # Ensure at least IQ runs if no domain-specific dimension matched
         if not selected:
             add("IQ")
 
-        # MQ always runs as lightweight non-overridable constraint & epistemic baseline
-        add("MQ")
+        # MQ always runs for non-trivial, quantitative, operational, technical, design, or risk-bearing queries
+        if (
+            has_policy_or_ethical
+            or has_math_ops
+            or domain != "general"
+            or intent_type not in ("simple_factual", "explanation_educational")
+        ):
+            add("MQ")
         return selected

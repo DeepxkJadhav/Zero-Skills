@@ -48,9 +48,15 @@ class SkillOrchestrator:
                 out = recovered if recovered.success else out
 
             if out.success:
+                out.skill_selected = True
+                out.skill_executed = True
+                out.skill_execution_succeeded = True
                 out.verified = skill.verify(out)
                 upstream[skill_name] = dict(out.artifacts)
             else:
+                out.skill_selected = True
+                out.skill_executed = True
+                out.skill_execution_succeeded = False
                 overall_success = False
 
             step_results.append({"skill": skill_name, "output": out})
@@ -61,4 +67,5 @@ class SkillOrchestrator:
             "success": overall_success,
             "steps": step_results,
             "final_artifacts": upstream,
+            "skill_verification_states": [item["output"].verification_state() for item in step_results],
         }

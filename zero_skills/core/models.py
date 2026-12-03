@@ -62,10 +62,16 @@ class PerceptionContext:
 
 @dataclass
 class ComprehensionResult:
-    """Layer 2 output capturing objective, domain, constraints, and ambiguity."""
+    """Layer 2 output capturing objective, domain, intent, constraints, and ambiguity."""
 
     objective: str
     domain: str
+    intent_type: str = "simple_factual"
+    complexity_level: str = "low"
+    direct_response_eligible: bool = False
+    requires_practical_skills: bool = False
+    requires_external_tools: bool = False
+    routing_rationale: List[str] = field(default_factory=list)
     explicit_constraints: List[str] = field(default_factory=list)
     implicit_constraints: List[str] = field(default_factory=list)
     success_criteria: List[str] = field(default_factory=list)
@@ -128,7 +134,7 @@ class DecisionResult:
 
 @dataclass
 class ExecutionReport:
-    """Layer 7 execution trace and verification outcome."""
+    """Layer 7 execution trace and separated 5-state verification outcome."""
 
     success: bool
     steps_executed: List[str] = field(default_factory=list)
@@ -136,6 +142,11 @@ class ExecutionReport:
     attempts: List[AttemptRecord] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
     verified: bool = False
+    skill_artifact_verified: bool = False
+    task_outcome_verified: bool = False
+    verification_performed: bool = False
+    verification_evidence: List[str] = field(default_factory=list)
+    skill_verification_states: List[Dict[str, Any]] = field(default_factory=list)
     verification_notes: List[str] = field(default_factory=list)
 
 

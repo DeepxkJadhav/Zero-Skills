@@ -302,20 +302,100 @@ class DecisionEngine:
                 )
             )
 
-        # General skill discovery fallback
-        discovered = self._skill_registry.discover(state.request_text)
-        skill_list = [d["name"] for d in discovered[:2]] if discovered else ["task-planning-and-orchestration"]
-        options.append(
-            AlternativeOption(
-                option_id="execute_matched_skills",
-                description=f"Execute matched practical skills: {skill_list}",
-                action_category=ActionCategory.ANALYZE.value,
-                required_skills=skill_list,
-                expected_benefit=0.80,
-                cost_estimate=0.15,
-                uncertainty=max(0.15, ambiguity),
-                reversibility_score=1.0,
-                reversible=True,
+        # Ensure UI/website architecture intent always evaluates collaborative design build
+        comp = state.comprehension
+        intent_type = comp.intent_type if comp else "simple_factual"
+        if (
+            comp is not None
+            and comp.domain == "design"
+            and not any(opt.option_id == "collaborative_design_and_build" for opt in options)
+        ):
+            options.append(
+                AlternativeOption(
+                    option_id="collaborative_design_and_build",
+                    description="Collaboratively decompose requirements, design UI/UX architecture, and synthesize verified structure",
+                    action_category=ActionCategory.ANALYZE.value,
+                    required_skills=[
+                        "problem-decomposition",
+                        "ui-ux-architecture-design",
+                        "code-synthesis-and-qa",
+                    ],
+                    expected_benefit=0.90,
+                    cost_estimate=0.22,
+                    uncertainty=max(0.14, ambiguity),
+                    reversibility_score=1.0,
+                    reversible=True,
+                )
             )
+
+        # Direct conceptual/informational option when simple factual, educational explanation, or pure research suffices
+        if comp is not None and comp.direct_response_eligible and not comp.requires_practical_skills and not comp.requires_external_tools:
+            options.append(
+                AlternativeOption(
+                    option_id="direct_conceptual_response",
+                    description=(
+                        f"Respond directly for '{intent_type}' under ZERO core rules without unnecessary skills or dev tools"
+                    ),
+                    action_category=ActionCategory.ANALYZE.value,
+                    required_skills=[],
+                    expected_benefit=0.92,
+                    cost_estimate=0.04,
+                    uncertainty=max(0.08, ambiguity),
+                    reversibility_score=1.0,
+                    reversible=True,
+                )
+            )
+            return options
+
+        # Selective candidate evaluation checking relevance, necessity, value, and prerequisites
+        ctx = (state.perception.metadata if state.perception else {}) or {}
+        has_code_or_test = bool(
+            ctx.get("code")
+            or ctx.get("test_dir")
+            or "```" in state.request_text
         )
+        candidates = self._skill_registry.evaluate_candidates(
+            state.request_text,
+            comprehension=comp,
+            has_code_or_test_target=has_code_or_test,
+        )
+        eligible_skills = [c["name"] for c in candidates if c["eligible"]]
+
+        if intent_type == "tool_development":
+            skill_list = ["problem-decomposition", "code-synthesis-and-qa", "debugging-and-verification"]
+        elif intent_type == "skill_development":
+            skill_list = ["problem-decomposition", "task-planning-and-orchestration"]
+        elif intent_type == "multi_stage_operational":
+            skill_list = ["problem-decomposition", "task-planning-and-orchestration"]
+        else:
+            skill_list = eligible_skills[:3]
+
+        if skill_list:
+            options.append(
+                AlternativeOption(
+                    option_id="execute_matched_skills",
+                    description=f"Execute selectively verified skills for {intent_type}: {skill_list}",
+                    action_category=ActionCategory.ANALYZE.value,
+                    required_skills=skill_list,
+                    expected_benefit=0.80,
+                    cost_estimate=0.15,
+                    uncertainty=max(0.15, ambiguity),
+                    reversibility_score=1.0,
+                    reversible=True,
+                )
+            )
+        elif not options:
+            options.append(
+                AlternativeOption(
+                    option_id="direct_conceptual_response",
+                    description="No relevant skill prerequisites met; provide honest direct analysis under CORE-001/CORE-005",
+                    action_category=ActionCategory.ANALYZE.value,
+                    required_skills=[],
+                    expected_benefit=0.84,
+                    cost_estimate=0.05,
+                    uncertainty=max(0.12, ambiguity),
+                    reversibility_score=1.0,
+                    reversible=True,
+                )
+            )
         return options

@@ -36,6 +36,8 @@ class EvaluationSuiteRunner:
         metrics = compute_evaluation_metrics(outcomes, repeat_consistency=consistency)
 
         return {
+            "evaluation_source": "deterministic_benchmark_harness",
+            "is_ground_truth": False,
             "scenarios": [
                 {
                     "id": o.scenario_id,
@@ -52,9 +54,10 @@ class EvaluationSuiteRunner:
             "summary": {
                 "total_scenarios": len(outcomes),
                 "passed_scenarios": sum(1 for o in outcomes if o.passed),
+                "repeat_consistency": round(consistency, 4),
                 "note": (
-                    "Metrics reflect deterministic execution across the 17 workspace scenarios without "
-                    "an external backend connected; scores are computed directly from observed pass/fail outcomes."
+                    "Metrics reflect deterministic workspace harness scenarios without "
+                    "live human review or external backend answers; do not treat automated checks alone as ground truth."
                 ),
             },
         }

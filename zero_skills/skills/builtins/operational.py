@@ -51,7 +51,12 @@ class TaskPlanningSkill(BaseSkill):
             success=True,
             summary=f"Created {len(plan)}-stage operational execution plan.",
             artifacts={"plan": plan, "objective": skill_input.objective},
-            verified=True,
+            verified=False,
+            skill_artifact_verified=False,
+            user_task_outcome_verified=False,
+            verification_performed=False,
+            verification_evidence=[],
+            verification_notes="Operational execution plan structured; stage execution and verification not yet run.",
         )
 
 
@@ -90,6 +95,7 @@ class EnvironmentDiagnosticsSkill(BaseSkill):
         files = executor.run_tool("workspace_inspect", {"action": "list"})
         if not probe.success:
             return SkillOutput(self.definition.name, False, "Environment probe failed.", error=probe.error)
+        evidence = ["environment_probe:verified"] + (["workspace_inspect:verified"] if files.success else [])
         return SkillOutput(
             skill_name=self.definition.name,
             success=True,
@@ -99,4 +105,9 @@ class EnvironmentDiagnosticsSkill(BaseSkill):
                 "workspace_files": files.output.get("files", []) if files.success else [],
             },
             verified=True,
+            skill_artifact_verified=True,
+            user_task_outcome_verified=False,
+            verification_performed=True,
+            verification_evidence=evidence,
+            verification_notes="Environment and workspace inventory verified via runtime probe tools.",
         )

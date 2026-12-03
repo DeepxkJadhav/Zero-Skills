@@ -97,6 +97,11 @@ class CodeSynthesisAndQASkill(BaseSkill):
                 "written_path": written_path,
             },
             verified=True,
+            skill_artifact_verified=True,
+            user_task_outcome_verified=False,
+            verification_performed=True,
+            verification_evidence=["code_static_analyzer:ast_ok"],
+            verification_notes="Synthesized code passed Python AST check; end-to-end runtime behavior requires task tests.",
         )
         out.verified = self.verify(out)
         return out
@@ -170,10 +175,24 @@ class DebuggingVerificationSkill(BaseSkill):
                 verified=False,
             )
 
+        evidence: List[str] = []
+        if "ast_check" in artifacts:
+            evidence.append("code_static_analyzer:ast_ok")
+        if "test_run" in artifacts:
+            evidence.append("test_runner:passed")
         return SkillOutput(
             skill_name=self.definition.name,
             success=True,
             summary="Debugging and verification checks completed cleanly.",
             artifacts=artifacts,
             verified=True,
+            skill_artifact_verified=True,
+            user_task_outcome_verified=bool("test_run" in artifacts),
+            verification_performed=True,
+            verification_evidence=evidence,
+            verification_notes=(
+                "Source AST and automated test suite verified."
+                if "test_run" in artifacts
+                else "Source AST syntax verified; runtime test suite not executed."
+            ),
         )

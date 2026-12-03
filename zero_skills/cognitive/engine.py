@@ -185,18 +185,102 @@ class CognitiveEngine:
             if not pipe_res["success"]:
                 overall_ok = False
 
+        evidence: List[str] = []
+        skill_states: List[Dict[str, Any]] = []
+        for att in self.executor.attempts:
+            if att.success:
+                evidence.append(f"tool:{att.action_name}:ok")
+        if "safe_math" in outputs:
+            evidence.append("tool:safe_math:verified")
+        if "structured_data" in outputs:
+            evidence.append("tool:structured_data:verified")
+
         if steps_executed:
             state.attempts.extend(self.executor.attempts)
+            for step in steps_executed:
+                if not step.startswith("skill:"):
+                    continue
+                sname = step.split(":", 1)[1]
+                art = outputs.get(sname)
+                sk_ev: List[str] = []
+                art_ver = False
+                task_ver = False
+                ver_notes = "Skill executed successfully, but no objective verification check was performed."
+                if isinstance(art, dict):
+                    if art.get("ast_verified") or art.get("ast_check"):
+                        art_ver = True
+                        sk_ev.append("code_static_analyzer:ast_ok")
+                        ver_notes = "Synthesized/inspected code passed AST static check; full task outcome requires runtime tests."
+                    if art.get("test_run"):
+                        art_ver = True
+                        task_ver = True
+                        sk_ev.append("test_runner:passed")
+                        ver_notes = "Automated unit test execution passed."
+                    if art.get("environment"):
+                        art_ver = True
+                        sk_ev.append("environment_probe:ok")
+                        ver_notes = "Runtime environment probes verified host capabilities."
+                    if art.get("metrics_summary") is not None:
+                        art_ver = True
+                        sk_ev.append("structured_data:metrics_computed")
+                ev_performed = bool(sk_ev)
+                skill_states.append(
+                    {
+                        "skill_name": sname,
+                        "skill_selected": True,
+                        "skill_executed": True,
+                        "skill_execution_succeeded": bool(art is not None and overall_ok),
+                        "skill_artifact_verified": art_ver,
+                        "user_task_outcome_verified": task_ver,
+                        "verification_performed": ev_performed,
+                        "verification_evidence": sk_ev,
+                        "verification_notes": ver_notes,
+                    }
+                )
+
+            all_evidence = sorted(set(evidence))
+            any_art_ver = any(s["skill_artifact_verified"] for s in skill_states)
+            any_task_ver = any(s["user_task_outcome_verified"] for s in skill_states) or ("safe_math" in outputs) or ("structured_data" in outputs)
+            ver_performed = bool(all_evidence) or any(s["verification_performed"] for s in skill_states)
+            ver_notes_list = (
+                [f"Verified evidence: {', '.join(all_evidence)}."]
+                if ver_performed
+                else ["No automated skill or task-outcome verification was performed; output relies on structural reasoning/drafting."]
+            )
             return ExecutionReport(
                 success=overall_ok,
                 steps_executed=steps_executed,
                 outputs=outputs,
                 attempts=self.executor.attempts,
                 errors=errors,
-                verified=overall_ok,
+                verified=bool(overall_ok and (any_art_ver or any_task_ver)),
+                skill_artifact_verified=any_art_ver,
+                task_outcome_verified=any_task_ver,
+                verification_performed=ver_performed,
+                verification_evidence=all_evidence,
+                skill_verification_states=skill_states,
+                verification_notes=ver_notes_list,
             )
 
-        return ExecutionReport(success=True, steps_executed=["direct_analysis"], outputs=outputs, verified=True)
+        all_evidence = sorted(set(evidence))
+        task_ver = ("safe_math" in outputs) or ("structured_data" in outputs)
+        ver_performed = bool(all_evidence) or task_ver
+        return ExecutionReport(
+            success=True,
+            steps_executed=["direct_analysis"],
+            outputs=outputs,
+            verified=bool(ver_performed and task_ver),
+            skill_artifact_verified=False,
+            task_outcome_verified=task_ver,
+            verification_performed=ver_performed,
+            verification_evidence=all_evidence,
+            skill_verification_states=[],
+            verification_notes=(
+                [f"Deterministic computation verified: {', '.join(all_evidence)}."]
+                if ver_performed
+                else ["Direct response without external verification; no tool verification performed."]
+            ),
+        )
 
     def _enriched_context(self, state: CognitiveState, base_context: Dict[str, Any]) -> Dict[str, Any]:
         enriched = dict(base_context)
@@ -268,6 +352,9 @@ class CognitiveEngine:
             cqs = state.dimension_reports["Cultural-CQ"].get("clarification_questions", [])
             if cqs:
                 lines.append("Cultural/Locale Clarification: " + "; ".join(cqs))
+
+        if state.execution and not state.execution.verification_performed:
+            lines.append("Verification Status: No automated skill or task-outcome verification was performed.")
 
         lines.append(f"Decision Rationale: {dec.explanation}")
         return "\n".join(lines)

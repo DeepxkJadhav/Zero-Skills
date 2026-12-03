@@ -58,5 +58,10 @@ class ContextAwareCommunicationSkill(BaseSkill):
             success=True,
             summary="Produced calibrated communication draft with explicit fact/clarification separation.",
             artifacts={"draft": draft, "tone": tone, "external_send_blocked": True},
-            verified=True,
+            verified=False,
+            skill_artifact_verified=False,
+            user_task_outcome_verified=False,
+            verification_performed=False,
+            verification_evidence=[],
+            verification_notes="Draft structure created; factual claims and delivery not externally verified.",
         )
