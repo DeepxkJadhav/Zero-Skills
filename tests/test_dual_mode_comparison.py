@@ -194,7 +194,7 @@ class TestDualModeComparisonSystem(unittest.TestCase):
         t = threading.Thread(target=server.serve_forever, daemon=True)
         t.start()
         try:
-            # 1. Verify HTML UI serves cleanly with expected controls and zero AI branding
+            # 1. Verify HTML UI serves cleanly with expected dual-mode controls
             html = urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=3).read().decode("utf-8")
             self.assertIn("ZERO Dual-Mode Comparison Workbench", html)
             self.assertIn("Run Comparison", html)
