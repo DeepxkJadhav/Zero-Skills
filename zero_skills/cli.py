@@ -11,7 +11,12 @@ from pathlib import Path
 from typing import List, Optional
 
 from zero_skills.cognitive import CognitiveEngine
-from zero_skills.evaluation import EvaluationSuiteRunner
+from zero_skills.evaluation import (
+    DualModeComparator,
+    DualModeConfig,
+    EvaluationSuiteRunner,
+    serve_comparison_ui,
+)
 from zero_skills.memory.manager import MemoryManager
 from zero_skills.platform import export_skill_to_workspace
 
@@ -28,6 +33,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     sub.add_parser("skills", help="List registered modular practical skills")
     sub.add_parser("export-skills", help="Export built-in skills to .zero/skills/ SKILL.md format")
 
+    cmp_p = sub.add_parser("compare", help="Compare Normal Mode vs ZERO Mode on a prompt")
+    cmp_p.add_argument("prompt", help="Prompt or question to evaluate in both modes")
+    cmp_p.add_argument("--model", default="qwen2.5:3b", help="Underlying model name")
+    cmp_p.add_argument("--temperature", type=float, default=0.2, help="Sampling temperature")
+    cmp_p.add_argument("--max-tokens", type=int, default=768, help="Max generated tokens")
+    cmp_p.add_argument("--blind", action="store_true", help="Shuffle and mask mode identities")
+
+    ui_p = sub.add_parser("compare-ui", help="Launch minimal Dual-Mode comparison web interface")
+    ui_p.add_argument("--host", default="127.0.0.1", help="Bind host")
+    ui_p.add_argument("--port", type=int, default=8765, help="Bind port (0 for ephemeral)")
+    ui_p.add_argument("--no-browser", action="store_true", help="Do not auto-open browser")
+
     args = parser.parse_args(argv)
     ws = Path(args.workspace).resolve()
 
@@ -35,6 +52,28 @@ def main(argv: Optional[List[str]] = None) -> int:
         report = EvaluationSuiteRunner(workspace_root=ws).run_all()
         print(json.dumps(report, indent=2))
         return 0
+
+    if args.command == "compare-ui":
+        return serve_comparison_ui(
+            workspace_root=ws,
+            host=args.host,
+            port=args.port,
+            open_browser=not args.no_browser,
+        )
+
+    if args.command == "compare":
+        comp = DualModeComparator(workspace_root=ws)
+        try:
+            cfg = DualModeConfig(
+                model=args.model,
+                temperature=args.temperature,
+                max_tokens=args.max_tokens,
+            )
+            res = comp.run_comparison(question=args.prompt, config=cfg, blind=args.blind)
+            print(json.dumps(res, indent=2))
+            return 0
+        finally:
+            comp.store.close()
 
     mem = MemoryManager(db_path=ws / ".zero_state" / "memory.sqlite")
     try:

@@ -102,6 +102,12 @@ zero-skills --workspace . export-skills
 
 # Run the built-in 17-scenario verification suite
 zero-skills eval
+
+# Run an isolated Normal Mode vs ZERO Mode comparison against a local Ollama model
+zero-skills --workspace . compare "Calculate (240 - 45) / 1.5 and check x == 5 and x != 5" --model qwen2.5:3b
+
+# Launch the interactive Dual-Mode Comparison Workbench web interface (http://127.0.0.1:8765)
+zero-skills --workspace . compare-ui
 ```
 
 ### 2. Python API Integration
@@ -198,11 +204,11 @@ Zero-Skills/
 │   ├── cognitive/                  # Perception, Reasoning, DecisionEngine, Metacognition, Engine
 │   ├── learning/                   # LearningEvaluator, KnowledgeMaintenance, EvolutionManager
 │   ├── platform/                   # skill_bridge.py & runtime_adapter.py
-│   └── evaluation/                 # 17 deterministic scenarios & metrics runner
+│   └── evaluation/                 # 17-scenario suite + Dual-Mode comparison UI, analysis, and archive
 ├── .zero/skills/                   # Exported SKILL.md & spec_16.json module bundles
 ├── examples/                       # End-to-end developer usage examples
 ├── docs/                           # Implementation plan & developer references
-└── tests/                          # 56 stdlib unittest modules covering every layer
+└── tests/                          # 60 stdlib unittest modules covering every layer & dual-mode flow
 ```
 
 ---
