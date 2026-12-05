@@ -21,6 +21,9 @@ from zero_skills.tools import ToolRegistry
 class _EchoStubRuntime:
     """Deterministic stub completion transport for testing evaluator routing checks and repetition."""
 
+    def __init__(self) -> None:
+        self.calls: List[List[Dict[str, str]]] = []
+
     def list_models(self) -> Dict[str, Any]:
         return {"available": True, "models": ["qwen2.5:3b"], "error": None, "endpoint": "stub://local"}
 
@@ -33,6 +36,7 @@ class _EchoStubRuntime:
         seed: Optional[int] = None,
         timeout_sec: float = 90.0,
     ) -> Dict[str, Any]:
+        self.calls.append(messages)
         user_msg = messages[-1]["content"].lower()
         if "human" in user_msg and "animal" in user_msg:
             text = (
@@ -368,7 +372,8 @@ class TestSkillRoutingAndVerificationRegression(unittest.TestCase):
         self.assertEqual(rel_dim["zero_score"], 0)
 
         # Now test fixed live DualModeComparator with _EchoStubRuntime across 2 repetitions
-        comp = DualModeComparator(workspace_root=self.ws, client=_EchoStubRuntime())
+        stub = _EchoStubRuntime()
+        comp = DualModeComparator(workspace_root=self.ws, client=stub)
         try:
             rep = comp.run_repeated_comparison(
                 question="What is human and animal in simple word meaning?",
@@ -389,6 +394,35 @@ class TestSkillRoutingAndVerificationRegression(unittest.TestCase):
             self.assertEqual(run0["automated_analysis"]["routing_metrics"]["skill_selection_accuracy"], 1.0)
             self.assertEqual(run0["automated_analysis"]["routing_metrics"]["unnecessary_tool_use_rate"], 0.0)
             self.assertEqual(run0["automated_analysis"]["confidence_and_uncertainty"]["confidence_level"], "high")
+            self.assertIn("token_efficiency", run0["automated_analysis"]["routing_metrics"])
+
+            # Verify compact ZERO prompt (no bloated compliance dump or internal skill slug leaks)
+            zero_msgs = [call for call in stub.calls if len(call) > 1 and call[0]["role"] == "system"]
+            self.assertGreaterEqual(len(zero_msgs), 1)
+            sys_prompt = zero_msgs[0][0]["content"]
+            self.assertLess(len(sys_prompt), 220)
+            self.assertNotIn("code-synthesis-and-qa", sys_prompt)
+            self.assertNotIn("CORE-004", sys_prompt)
+            # Clean direct routing ties baseline (3 vs 3) instead of inflating score
+            rel_direct = next(d for d in run0["automated_analysis"]["dimensions"] if d["key"] == "skill_tool_relevance")
+            self.assertEqual(rel_direct["zero_score"], 3)
+
+            # Confirm leaked internal skill slug in output is penalized in usefulness
+            leaked_eval = analyze_comparison(
+                question="Design a website for a bakery",
+                normal_mode={"mode": "normal", "status": "completed", "response_text": "## Home\n- Menu\n- Contact"},
+                zero_mode={
+                    "mode": "zero",
+                    "status": "completed",
+                    "response_text": "1. Home page\n2. The code-synthesis-and-qa workflow handles layout.",
+                    "intent_classification": {"intent_type": "creative"},
+                    "skills_activated": [],
+                    "tools_executed": [],
+                },
+            )
+            use_dim = next(d for d in leaked_eval["dimensions"] if d["key"] == "practical_usefulness")
+            self.assertEqual(use_dim["zero_score"], 2)
+            self.assertIn("Leaked internal identifier", use_dim["zero_observation"])
         finally:
             comp.store.close()
 

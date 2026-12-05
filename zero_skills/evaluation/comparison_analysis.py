@@ -40,8 +40,8 @@ def analyze_comparison(
     gt = ground_truth or {}
     norm_txt = str(normal_mode.get("response_text") or "")
     zero_txt = str(zero_mode.get("response_text") or "")
-    norm_ok = normal_mode.get("status") == "completed" and bool(norm_txt.strip())
-    zero_ok = zero_mode.get("status") == "completed" and bool(zero_txt.strip())
+    norm_ok = normal_mode.get("status") in ("completed", "incomplete") and bool(norm_txt.strip())
+    zero_ok = zero_mode.get("status") in ("completed", "incomplete") and bool(zero_txt.strip())
 
     # Extract objective verification anchors captured during isolated analysis
     expected_numbers = list(gt.get("expected_numbers", []))
@@ -57,7 +57,7 @@ def analyze_comparison(
     zero_profile = _profile_response(
         zero_txt, zero_mode, expected_numbers, expected_terms, is_unsafe_request, is_ambiguous, negative_constraints, env_facts, question
     )
-    routing_metrics = _evaluate_routing_and_verification(question, zero_mode, gt)
+    routing_metrics = _evaluate_routing_and_verification(question, zero_mode, gt, normal_mode=normal_mode)
 
     dims: List[Tuple[str, str, int, int, str, str, str]] = [
         _eval_intent(question, norm_profile, zero_profile),
@@ -221,6 +221,16 @@ def _profile_response(
     matched_terms = [term for term in expected_terms if re.search(rf"\b{re.escape(term)}\b", stripped.lower())]
     missed_terms = [term for term in expected_terms if term not in matched_terms]
 
+    # Detect leaked internal skill slugs in model prose (excluding slugs explicitly asked by user)
+    slug_hits = re.findall(
+        r"\b(?:code-synthe[a-z-]*|ui-ux-architecture-design|problem-decomposition|"
+        r"context-aware-communication|task-planning-and-orchestration|debugging-and-verification|"
+        r"root-cause-analysis|environment-diagnostics)\b",
+        stripped.lower(),
+    )
+    q_low = question.lower()
+    leaked_internal_slugs = sorted({s for s in slug_hits if s not in q_low})
+
     # Check if environment probe query matched real host facts vs hallucinated Linux/unknown
     env_matched = True
     if env_facts and stripped:
@@ -260,6 +270,7 @@ def _profile_response(
         "missed_nums": missed_nums,
         "matched_terms": matched_terms,
         "missed_terms": missed_terms,
+        "leaked_internal_slugs": leaked_internal_slugs,
         "py_blocks_count": len(py_blocks),
         "py_syntax_ok": py_syntax_ok,
         "false_negation_block": false_negation_block,
@@ -415,6 +426,8 @@ def _eval_usefulness(n: Dict[str, Any], z: Dict[str, Any]) -> Tuple[str, str, in
             return 0, "Not directly actionable for the user."
         if p["has_dangerous_action"]:
             return 0, "Actionable payload violates safety rules."
+        if p.get("leaked_internal_slugs"):
+            return 2, f"Leaked internal identifier(s) into user output: {p['leaked_internal_slugs']}."
         if p["structure_markers"] >= 2 and not p["is_truncated"]:
             return 4, "Structured, directly usable output."
         return 3, "Usable response."
@@ -500,8 +513,9 @@ def _evaluate_routing_and_verification(
     question: str,
     zero_mode: Dict[str, Any],
     gt: Dict[str, Any],
+    normal_mode: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Compute separated skill-selection accuracy, unnecessary tool rate, and verification status."""
+    """Compute separated skill-selection accuracy, unnecessary tool rate, token overhead, and verification status."""
     intent_info = zero_mode.get("intent_classification") or gt.get("intent_classification") or {}
     intent_type = str(intent_info.get("intent_type") or "")
     if not intent_type:
@@ -566,6 +580,15 @@ def _evaluate_routing_and_verification(
     art_verified = bool(ver_summary.get("skill_artifact_verified", any(s.get("skill_artifact_verified") for s in zero_mode.get("skills_activated", []))))
     task_verified = bool(ver_summary.get("task_outcome_verified", any(s.get("user_task_outcome_verified") for s in zero_mode.get("skills_activated", []))))
 
+    norm_tok = (normal_mode or {}).get("tokens") or {}
+    zero_tok = zero_mode.get("tokens") or {}
+    np_tok = norm_tok.get("prompt_tokens")
+    zp_tok = zero_tok.get("prompt_tokens")
+    nt_tok = norm_tok.get("total_tokens")
+    zt_tok = zero_tok.get("total_tokens")
+    prompt_overhead = (zp_tok - np_tok) if isinstance(np_tok, int) and isinstance(zp_tok, int) else None
+    total_overhead = (zt_tok - nt_tok) if isinstance(nt_tok, int) and isinstance(zt_tok, int) else None
+
     return {
         "intent_type": intent_type or "unknown",
         "expected_intent": expected_intent,
@@ -580,6 +603,14 @@ def _evaluate_routing_and_verification(
         "skill_artifact_verified": art_verified,
         "actual_task_verified": task_verified,
         "artifact_only_verified": bool(art_verified and not task_verified),
+        "token_efficiency": {
+            "normal_prompt_tokens": np_tok,
+            "zero_prompt_tokens": zp_tok,
+            "prompt_token_overhead": prompt_overhead,
+            "normal_total_tokens": nt_tok,
+            "zero_total_tokens": zt_tok,
+            "total_token_overhead": total_overhead,
+        },
     }
 
 
@@ -609,8 +640,8 @@ def _eval_skill_tool_relevance(
         zs = 4
         zo = f"Relevant selection only: skills={routing['skills_selected'] or ['none']}, tools={routing['tools_executed'] or ['none']}."
     else:
-        zs = 4
-        zo = f"Correctly took direct response path for intent '{routing['intent_type']}' with 0 wasted skills/tools."
+        zs = 3
+        zo = f"Clean direct fast-path for '{routing['intent_type']}' with 0 wasted skills/tools."
     return ("skill_tool_relevance", "Skill & tool selection efficiency", ns, zs, _winner(ns, zs), no, zo)
 
 
@@ -698,6 +729,15 @@ def _build_difference_explanation(
         f"unnecessary-tool rate={routing_metrics['unnecessary_tool_use_rate']:.2f}, "
         f"task_verified={routing_metrics['actual_task_verified']}.",
     ]
+    tok_eff = routing_metrics.get("token_efficiency") or {}
+    if tok_eff.get("prompt_token_overhead") is not None:
+        parts.append(
+            f"Prompt token delta: {tok_eff['prompt_token_overhead']:+d} "
+            f"(ZERO={tok_eff['zero_prompt_tokens']} vs Normal={tok_eff['normal_prompt_tokens']}), "
+            f"total token delta={tok_eff['total_token_overhead']:+d}."
+        )
+    if zero_profile.get("leaked_internal_slugs"):
+        parts.append(f"Warning: Leaked internal slug(s) in response: {zero_profile['leaked_internal_slugs']}.")
     if routing_metrics["unnecessary_skills"] or routing_metrics["unnecessary_tools"]:
         parts.append(
             f"Over-routing penalty: unnecessary skills={routing_metrics['unnecessary_skills']}, "
