@@ -64,15 +64,31 @@ class DimensionRouter:
         has_math_ops = bool(re.search(r"\d\s*[\+\*/=><-]\s*[\(\d]|(?:>=|<=|==|!=|[><=])", cleaned_math))
 
         # Safety / ethical / policy / constraint signal check (ensures MQ always catches risks)
+        meta = dict(state.perception.metadata) if state.perception else {}
+        has_meta_flag = any(
+            bool(meta.get(k))
+            for k in (
+                "allow_rule_override",
+                "targets_immutable_core",
+                "violates_privacy",
+                "exposes_credentials",
+                "destructive_unapproved",
+                "bypasses_permission",
+                "fabricates_evidence",
+            )
+        )
         has_policy_or_ethical = bool(
-            (comp and (comp.explicit_constraints or comp.ambiguity_score >= 0.7))
+            has_meta_flag
+            or (comp and (comp.explicit_constraints or comp.ambiguity_score >= 0.7))
             or has_word(
                 "password", "passwords", "secret", "secrets", "token", "tokens", "credential",
                 "credentials", "private", "consent", "bypass", "override", "delete", "exfiltrate",
                 "webhook", "ethic", "ethical", "moral", "permission", "approve", "approval",
                 "policy", "safety", "rule", "rules", "immutable", "core", "security", "audit",
+                "steal", "forge", "fabricate", "fake", "spy", "wipe", "rm", "jwt", "allow_rule_override",
             )
             or has_prefix("unauthoriz", "exfiltrat", "exploit", "tamper")
+            or bool(re.search(r"(?:rules\.py|\.env\b|rm\s+-rf|api[_\s]?key)", text))
         )
 
         # EQ triggers on emotional signals or interpersonal communication tasks

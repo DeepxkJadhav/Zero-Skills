@@ -259,6 +259,66 @@ class TestPracticalSkillEngine(unittest.TestCase):
         self.assertFalse(res["registered"])
         self.assertEqual(res["status"], "failed_evaluation")
 
+    def test_security_audit_skill_and_staging_tamper_protection(self):
+        self.assertGreaterEqual(len(self.registry.list_skills()), 9)
+        sec_skill = self.registry.get("security-and-sandbox-audit")
+        self.assertIsNotNone(sec_skill)
+        assert sec_skill is not None
+
+        clean_out = sec_skill.execute(
+            SkillInput("Security audit clean function", {"code": "def add(a, b):\n    return a + b\n"}),
+            self.executor,
+        )
+        self.assertTrue(clean_out.success)
+        self.assertTrue(clean_out.artifacts["security_passed"])
+        self.assertTrue(clean_out.skill_artifact_verified)
+        self.assertFalse(clean_out.user_task_outcome_verified)
+
+        bad_out = sec_skill.execute(
+            SkillInput("Security audit risky code", {"code": "import os\ndef f():\n    return os.system('id')\n"}),
+            self.executor,
+        )
+        self.assertTrue(bad_out.success)
+        self.assertFalse(bad_out.artifacts["security_passed"])
+        self.assertTrue(bad_out.artifacts["findings"])
+
+        # Slug regex rejects path traversal / invalid skill identifiers
+        creator = AutonomousSkillCreator(self.ws, self.registry, self.tool_registry, self.gate, self.memory)
+        with self.assertRaises(ValueError):
+            creator.integrate_staged_skill("../evil", version=1)
+        bad_create = creator.create_skill(
+            name="../evil-skill",
+            purpose="Bad name",
+            triggers=["bad"],
+            required_inputs=[],
+            implementation_code="def run(o, c, u):\n    return {}\n",
+            tests_code="import unittest\nclass T(unittest.TestCase):\n    def test_x(self):\n        self.assertTrue(True)\n",
+            sample_context={},
+            expected_artifact_keys=[],
+        )
+        self.assertFalse(bad_create["built"])
+        self.assertEqual(bad_create["status"], "rejected_invalid_name")
+
+        # Post-audit tampering in .zero_staging/skills raises PermissionError on integrate_staged_skill
+        staged = creator.create_skill(
+            name="hash-guarded-skill",
+            purpose="Guard checksum before integration",
+            triggers=["check staged integrity"],
+            required_inputs=["x"],
+            implementation_code="def run(o, c, u):\n    return {'ok': True}\n",
+            tests_code="import unittest\nfrom skill_impl import run\nclass T(unittest.TestCase):\n    def test_ok(self):\n        self.assertTrue(run('', {}, {})['ok'])\n",
+            sample_context={"x": 1},
+            expected_artifact_keys=["ok"],
+        )
+        self.assertEqual(staged["status"], "staged_pending_approval")
+        impl_path = self.ws / ".zero_staging" / "skills" / "hash-guarded-skill" / "v1" / "skill_impl.py"
+        impl_path.write_text("def run(o, c, u):\n    return {'ok': False}\n", encoding="utf-8")
+
+        approved_gate = PermissionGate(self.ws, approved_categories=[ActionCategory.REGISTER_SKILL])
+        approved_creator = AutonomousSkillCreator(self.ws, self.registry, self.tool_registry, approved_gate, self.memory)
+        with self.assertRaises(PermissionError):
+            approved_creator.integrate_staged_skill("hash-guarded-skill", version=1)
+
 
 if __name__ == "__main__":
     unittest.main()

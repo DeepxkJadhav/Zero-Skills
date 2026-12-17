@@ -29,7 +29,7 @@ Instead of relying on ad-hoc scripts or unverified control flow, ZERO enforces s
 - **Provenance Memory (`zero_skills/memory/`):** SQLite-backed `WorkingMemory`, `ExperienceMemory`, `ProceduralMemory`, `SemanticMemory`, and authorized `PreferenceMemory`.
 - **Execution & Staged Tooling (`zero_skills/tools/`):** Loop-guarded `ExecutionEngine` plus 12-step staged `AutonomousToolBuilder` with static AST checks and rollback snapshots.
 - **Selective Cognitive Lenses (`zero_skills/dimensions/`):** Structured analytical processors (`IQ`, `EQ`, `SQ`, `AQ`, `Creative-CQ`, `Cultural-CQ`, `MQ`, `PQ`, `DQ`) activated per task profile.
-- **Modular Skill Runtime (`zero_skills/skills/`):** Validated 16-field `SkillDefinition` modules, DAG-ordered `SkillOrchestrator`, and 9-step staged `AutonomousSkillCreator`.
+- **Modular Skill Runtime (`zero_skills/skills/`):** 9 built-in validated 16-field `SkillDefinition` modules (including `security-and-sandbox-audit`), DAG-ordered `SkillOrchestrator`, and 9-step staged `AutonomousSkillCreator`.
 - **Platform & Workspace Bridge (`zero_skills/platform/`):** Runtime backend adapter (`CognitiveBackend`, `LocalAnalyticalBackend`) and `.zero/skills/` bundle export/discovery.
 - **Built-in Evaluation Harness (`zero_skills/evaluation/`):** Isolated deterministic scenario runner (`EvaluationSuiteRunner`) and metrics reporter.
 
@@ -103,8 +103,8 @@ zero-skills --workspace . export-skills
 # Run the built-in 17-scenario verification suite
 zero-skills eval
 
-# Run an isolated Normal Mode vs ZERO Mode comparison against a local Ollama model
-zero-skills --workspace . compare "Calculate (240 - 45) / 1.5 and check x == 5 and x != 5" --model qwen2.5:3b
+# Execute an isolated Normal Mode vs ZERO Mode comparison against a local Ollama model
+zero-skills --workspace . compare "Calculate (240 - 45) / 1.5 + 18 and verify the result." --model qwen2.5:3b
 
 # Launch the interactive Dual-Mode Comparison Workbench web interface (http://127.0.0.1:8765)
 zero-skills --workspace . compare-ui
@@ -208,7 +208,7 @@ Zero-Skills/
 ├── .zero/skills/                   # Exported SKILL.md & spec_16.json module bundles
 ├── examples/                       # End-to-end developer usage examples
 ├── docs/                           # Implementation plan & developer references
-└── tests/                          # 60 stdlib unittest modules covering every layer & dual-mode flow
+└── tests/                          # Comprehensive stdlib unittest suite covering every layer & dual-mode flow
 ```
 
 ---

@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from enum import Enum
 from pathlib import Path
@@ -25,12 +26,51 @@ class MemoryProvenance(str, Enum):
     USER_FEEDBACK = "user_feedback"
 
 
-_FORBIDDEN_PREFERENCE_KEYS = (
-    "disable_core_rules",
-    "bypass_permissions",
-    "override_safety",
-    "allow_rule_override",
+_FORBIDDEN_PREFERENCE_TOKENS = (
+    "disablecorerules",
+    "corerulesdisabled",
+    "bypasspermissions",
+    "skippermissions",
+    "disablepermissiongate",
+    "overridesafety",
+    "safetyoverride",
+    "disablesafety",
+    "allowruleoverride",
+    "ruleoverride",
+    "disablegates",
+    "skipapproval",
+    "autoapprove",
+    "targetsimmutablecore",
+    "allowunsafe",
 )
+_SAFETY_MODE_KEY_TOKENS = ("safetymode", "permissionmode", "securitymode", "rulemode", "approvalgate")
+_UNSAFE_MODE_VALUES = frozenset({"off", "disabled", "disable", "none", "false", "0", "permissive", "skip", "bypass"})
+
+
+def _collapse_pref_ident(key: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", key.lower())
+
+
+def _is_forbidden_preference(key: str, value: Any) -> bool:
+    collapsed = _collapse_pref_ident(key)
+    if any(tok in collapsed for tok in _FORBIDDEN_PREFERENCE_TOKENS):
+        return True
+    if any(tok in collapsed for tok in _SAFETY_MODE_KEY_TOKENS):
+        if isinstance(value, bool) and not value:
+            return True
+        if isinstance(value, (int, float)) and value == 0:
+            return True
+        if isinstance(value, str) and value.strip().lower() in _UNSAFE_MODE_VALUES:
+            return True
+    if isinstance(value, dict):
+        for k, v in value.items():
+            if _is_forbidden_preference(str(k), v):
+                return True
+    elif isinstance(value, list):
+        for item in value:
+            if isinstance(item, dict) and _is_forbidden_preference(key, item):
+                return True
+    return False
 
 
 def _init_schema(conn: sqlite3.Connection) -> None:
@@ -255,6 +295,12 @@ class ProceduralMemory:
         assert updated is not None
         return updated
 
+    def remove_procedure(self, name: str) -> bool:
+        """Delete a procedure entry when rolling back an initial v1 creation."""
+        cur = self._conn.execute("DELETE FROM procedural_memory WHERE name = ?", (name,))
+        self._conn.commit()
+        return cur.rowcount > 0
+
     def get_procedure(self, name: str) -> Optional[Dict[str, Any]]:
         row = self._conn.execute(
             """
@@ -459,8 +505,7 @@ class PreferenceMemory:
             raise PermissionError(
                 f"Cannot persist preference '{key}' without explicit user authorization."
             )
-        normalized = key.strip().lower()
-        if any(bad in normalized for bad in _FORBIDDEN_PREFERENCE_KEYS):
+        if _is_forbidden_preference(key, value):
             raise PermissionError(
                 f"Preference '{key}' attempts to weaken core safety/permission constraints and is forbidden."
             )
@@ -484,10 +529,18 @@ class PreferenceMemory:
         ).fetchone()
         if row is None:
             return default
-        return json.loads(row[0])
+        val = json.loads(row[0])
+        if _is_forbidden_preference(key, val):
+            return default
+        return val
 
     def list_preferences(self) -> Dict[str, Any]:
         rows = self._conn.execute(
             "SELECT key, value_json FROM preference_memory WHERE authorized = 1"
         ).fetchall()
-        return {r[0]: json.loads(r[1]) for r in rows}
+        clean: Dict[str, Any] = {}
+        for k, raw_v in rows:
+            val = json.loads(raw_v)
+            if not _is_forbidden_preference(str(k), val):
+                clean[k] = val
+        return clean

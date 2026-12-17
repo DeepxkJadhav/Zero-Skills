@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import platform
 import shutil
 import statistics
@@ -279,10 +280,16 @@ class TestRunnerTool(BaseTool):
             return ToolResult(self.spec.name, False, error="Test directory escapes workspace root")
         if not target.exists():
             return ToolResult(self.spec.name, False, error=f"Test directory not found: {target}")
+        safe_env = {
+            k: os.environ[k]
+            for k in ("PATH", "SYSTEMROOT", "COMSPEC", "PATHEXT", "WINDIR", "TEMP", "TMP", "TMPDIR", "LANG")
+            if k in os.environ
+        }
         try:
             proc = subprocess.run(
-                [sys.executable, "-m", "unittest", "discover", "-s", str(target), "-v"],
+                [sys.executable, "-E", "-s", "-m", "unittest", "discover", "-s", str(target), "-v"],
                 cwd=str(self._root),
+                env=safe_env,
                 capture_output=True,
                 text=True,
                 timeout=30,

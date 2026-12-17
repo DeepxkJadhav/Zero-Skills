@@ -10,6 +10,7 @@ from zero_skills.skills.builtins import (
     EnvironmentDiagnosticsSkill,
     ProblemDecompositionSkill,
     RootCauseAnalysisSkill,
+    SecurityAuditSkill,
     TaskPlanningSkill,
     UIUXArchitectureDesignSkill,
 )
@@ -33,6 +34,7 @@ __all__ = [
     "EnvironmentDiagnosticsSkill",
     "ProblemDecompositionSkill",
     "RootCauseAnalysisSkill",
+    "SecurityAuditSkill",
     "SkillDefinition",
     "SkillInput",
     "SkillOrchestrator",

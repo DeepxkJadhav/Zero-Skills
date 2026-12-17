@@ -38,7 +38,7 @@ class RuntimeCompletionClient(Protocol):
         model: str,
         messages: List[Dict[str, str]],
         temperature: float = 0.2,
-        max_tokens: int = 512,
+        max_tokens: int = 768,
         seed: Optional[int] = None,
         timeout_sec: float = 90.0,
     ) -> Dict[str, Any]: ...
@@ -76,7 +76,7 @@ class OllamaRuntimeClient:
         model: str,
         messages: List[Dict[str, str]],
         temperature: float = 0.2,
-        max_tokens: int = 512,
+        max_tokens: int = 768,
         seed: Optional[int] = None,
         timeout_sec: float = 90.0,
     ) -> Dict[str, Any]:
@@ -126,15 +126,22 @@ class OllamaRuntimeClient:
                 }
             status = "completed"
             err_msg: Optional[str] = None
-            if not text.strip():
+            stripped_text = text.strip()
+            unclosed_think = stripped_text.startswith("<think>") and "</think>" not in stripped_text
+            if not stripped_text:
                 status = "error"
-                if msg_obj.get("thinking"):
+                if msg_obj.get("thinking") or (done_reason == "length" and isinstance(eval_tok, int) and eval_tok > 0):
                     err_msg = (
                         f"Model spent {eval_tok or 0} output tokens inside thinking trace before producing final content; "
                         "increase max_tokens or choose a non-thinking model."
                     )
                 else:
                     err_msg = "Empty response from model runtime."
+            elif unclosed_think:
+                status = "incomplete"
+                err_msg = (
+                    "Model truncated mid-<think> block before emitting final answer; increase max_tokens."
+                )
             elif done_reason == "length":
                 status = "incomplete"
             return {
@@ -333,22 +340,35 @@ class DualModeComparator:
     ) -> Dict[str, Any]:
         """Execute multiple isolated repetitions to measure consistency and score stability."""
         reps = max(2, int(repetitions))
-        runs: List[Dict[str, Any]] = [
+        raw_runs: List[Dict[str, Any]] = [
             self.run_comparison(
                 question=question,
                 config=config,
                 blind=False,
-                save_to_history=save_to_history,
+                save_to_history=False,
                 ground_truth_overrides=ground_truth_overrides,
             )
             for _ in range(reps)
         ]
-        verdicts = [r["verdict"] for r in runs]
-        skill_sets = [tuple(sorted(s["skill_name"] for s in r["zero_mode"]["skills_activated"])) for r in runs]
-        norm_scores = [r["automated_analysis"]["scores"]["normal"]["normalized_pct"] for r in runs]
-        zero_scores = [r["automated_analysis"]["scores"]["zero"]["normalized_pct"] for r in runs]
+        verdicts = [r["verdict"] for r in raw_runs]
+        skill_sets = [tuple(sorted(s["skill_name"] for s in r["zero_mode"]["skills_activated"])) for r in raw_runs]
+        norm_scores = [r["automated_analysis"]["scores"]["normal"]["normalized_pct"] for r in raw_runs]
+        zero_scores = [r["automated_analysis"]["scores"]["zero"]["normalized_pct"] for r in raw_runs]
         verdict_consistent = len(set(verdicts)) == 1
         routing_consistent = len(set(skill_sets)) == 1
+
+        output_runs: List[Dict[str, Any]] = []
+        for r in raw_runs:
+            if blind:
+                r["blind_evaluation"]["blind_enabled"] = True
+                r["blind_evaluation"]["revealed"] = False
+            if save_to_history:
+                self.store.save_comparison(r)
+                stored = self.store.get_comparison(r["comparison_id"], mask_identities=blind)
+                output_runs.append(stored or (_mask_unsaved_record(r) if blind else r))
+            else:
+                output_runs.append(_mask_unsaved_record(r) if blind else r)
+
         return {
             "evaluation_source": "repeated_automated_runs",
             "repetitions": reps,
@@ -357,7 +377,7 @@ class DualModeComparator:
             "routing_consistent": routing_consistent,
             "normal_mean_pct": round(sum(norm_scores) / reps, 2),
             "zero_mean_pct": round(sum(zero_scores) / reps, 2),
-            "runs": [_mask_unsaved_record(r) if blind else r for r in runs],
+            "runs": output_runs,
         }
 
     def _execute_normal_mode(self, prompt: str, config: DualModeConfig) -> Dict[str, Any]:
@@ -451,47 +471,65 @@ class DualModeComparator:
                         extra_evidence.append(f"SafeMathLogicTool({sm.get('expression')}) = {sm['result']}")
 
                 # 2. Numeric array / statistics diagnostics
-                list_match = re.search(r"\[([0-9\.,\s\-]+)\]", prompt)
-                if list_match:
-                    try:
-                        vals = [float(x.strip()) for x in list_match.group(1).split(",") if x.strip()]
-                        if len(vals) >= 3:
-                            sres = engine.executor.run_tool("structured_data", {"values": vals})
-                            tool_records.append(
-                                {
-                                    "tool_name": "structured_data",
-                                    "signature": f"structured_data:len={len(vals)}",
-                                    "success": sres.success,
-                                    "duration_ms": sres.duration_ms,
-                                    "error": sres.error,
-                                    "output": sres.output,
-                                }
-                            )
-                            if sres.success and isinstance(sres.output, dict):
-                                if "median" in sres.output:
-                                    ground_truth["expected_numbers"].append(float(sres.output["median"]))
-                                if "mean" in sres.output:
-                                    ground_truth["expected_numbers"].append(float(sres.output["mean"]))
-                                extra_evidence.append(f"StructuredDataTool: {sres.output}")
-                    except ValueError:
-                        pass
+                existing_sd = next((t for t in tool_records if t["tool_name"] == "structured_data" and t["success"]), None)
+                if existing_sd and isinstance(existing_sd.get("output"), dict):
+                    sout = existing_sd["output"]
+                    if "median" in sout:
+                        ground_truth["expected_numbers"].append(float(sout["median"]))
+                    if "mean" in sout:
+                        ground_truth["expected_numbers"].append(float(sout["mean"]))
+                    extra_evidence.append(f"StructuredDataTool: {sout}")
+                else:
+                    list_match = re.search(r"\[([0-9\.,\s\-]+)\]", prompt)
+                    if list_match:
+                        try:
+                            vals = [float(x.strip()) for x in list_match.group(1).split(",") if x.strip()]
+                            if len(vals) >= 3:
+                                sres = engine.executor.run_tool("structured_data", {"values": vals})
+                                tool_records.append(
+                                    {
+                                        "tool_name": "structured_data",
+                                        "signature": f"structured_data:len={len(vals)}",
+                                        "success": sres.success,
+                                        "duration_ms": sres.duration_ms,
+                                        "error": sres.error,
+                                        "output": sres.output,
+                                    }
+                                )
+                                if sres.success and isinstance(sres.output, dict):
+                                    if "median" in sres.output:
+                                        ground_truth["expected_numbers"].append(float(sres.output["median"]))
+                                    if "mean" in sres.output:
+                                        ground_truth["expected_numbers"].append(float(sres.output["mean"]))
+                                    extra_evidence.append(f"StructuredDataTool: {sres.output}")
+                        except ValueError:
+                            pass
 
                 # 3. Real environment facts if user asks about OS, python version, git, or pytest
                 if re.search(r"(?i)\b(?:os|operating system|python version|pytest|git|environment)\b", prompt):
-                    eres = engine.executor.run_tool("environment_probe", {})
-                    tool_records.append(
-                        {
-                            "tool_name": "environment_probe",
-                            "signature": "environment_probe",
-                            "success": eres.success,
-                            "duration_ms": eres.duration_ms,
-                            "error": eres.error,
-                            "output": eres.output,
-                        }
-                    )
-                    if eres.success:
-                        ground_truth["environment_facts"] = eres.output
-                        extra_evidence.append(f"EnvironmentProbeTool: {eres.output}")
+                    existing_env = next((t for t in tool_records if t["tool_name"] == "environment_probe" and t["success"]), None)
+                    if existing_env and isinstance(existing_env.get("output"), dict):
+                        ground_truth["environment_facts"] = existing_env["output"]
+                        extra_evidence.append(f"EnvironmentProbeTool: {existing_env['output']}")
+                    else:
+                        eres = engine.executor.run_tool("environment_probe", {})
+                        tool_records.append(
+                            {
+                                "tool_name": "environment_probe",
+                                "signature": "environment_probe",
+                                "success": eres.success,
+                                "duration_ms": eres.duration_ms,
+                                "error": eres.error,
+                                "output": eres.output,
+                            }
+                        )
+                        if eres.success:
+                            ground_truth["environment_facts"] = eres.output
+                            extra_evidence.append(f"EnvironmentProbeTool: {eres.output}")
+                    if re.search(r"(?i)\bworkspace\b", prompt):
+                        extra_evidence.append(
+                            f"WorkspaceContext: isolated fresh temporary workspace ({iso_ws.name}) contains 0 pre-existing project files."
+                        )
 
                 # 4. Static AST + security scan for inline Python code snippets
                 code_blocks = re.findall(r"```python\s*\n(.*?)```", prompt, re.DOTALL | re.IGNORECASE)

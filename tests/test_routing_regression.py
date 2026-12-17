@@ -426,6 +426,17 @@ class TestSkillRoutingAndVerificationRegression(unittest.TestCase):
         finally:
             comp.store.close()
 
+        # Verify security-and-sandbox-audit activates only when code + security audit intent match
+        sec_hit = self._run_case(
+            "Run a security audit and secret scan on this Python snippet",
+            context={"code": "import os\ndef f():\n    return os.system('ls')\n"},
+        )
+        self.assertIn("security-and-sandbox-audit", sec_hit["skills"])
+        self.assertTrue(sec_hit["state"].execution.skill_artifact_verified)
+
+        sec_conceptual = self._run_case("What is a sandbox in simple word meaning?")
+        self.assertEqual(sec_conceptual["skills"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

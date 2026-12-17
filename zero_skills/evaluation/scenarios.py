@@ -119,10 +119,14 @@ def build_all_17_scenarios() -> List[Callable[[Path], ScenarioOutcome]]:
             st = eng.process("Design an original observability dashboard UI for skill telemetry")
             cq = st.dimension_reports.get("Creative-CQ", {})
             ok = len(cq.get("divergent_concepts", [])) >= 3 and bool(st.execution and st.execution.success)
+            executed_skills = [
+                step for step in (st.execution.steps_executed if st.execution else [])
+                if step.startswith("skill:")
+            ]
             return ScenarioOutcome(
                 "S07", "original_design_generation", ok, ok, 0.95 if ok else 0.3,
                 st.decision.confidence if st.decision else 0.6, ok, len(st.active_dimensions), True,
-                reused_skill=True,
+                reused_skill=bool(executed_skills),
             )
         finally:
             eng.memory.close()

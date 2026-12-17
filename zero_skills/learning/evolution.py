@@ -41,7 +41,12 @@ class EvolutionManager:
             line = raw_line.strip()
             if not line:
                 continue
-            record = json.loads(line)
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(record, dict):
+                continue
             if record.get("event") == "rollback":
                 target_id = record.get("evolution_id")
                 if target_id in self._entries:
@@ -102,14 +107,25 @@ class EvolutionManager:
         }
         self._entries[evo_id] = entry
         self._append_ledger(entry)
-        return {"applied": True, "evolution_id": evo_id, "version": next_version, "evaluation": eval_res}
+        return {
+            "applied": True,
+            "evolution_id": evo_id,
+            "previous_version": prev_version,
+            "version": next_version,
+            "evaluation": eval_res,
+        }
 
     def rollback(self, evolution_id: str) -> Dict[str, Any]:
         entry = self._entries.get(evolution_id)
         if entry is None:
             raise KeyError(f"Evolution entry '{evolution_id}' not found.")
-        if entry["kind"] == "procedure_update" and entry["previous_version"] >= 1:
-            self._memory.procedural.rollback(entry["name"], entry["previous_version"])
+        if entry["kind"] == "procedure_update":
+            if entry["previous_version"] >= 1:
+                self._memory.procedural.rollback(entry["name"], entry["previous_version"])
+            elif not entry.get("rolled_back"):
+                current = self._memory.procedural.get_procedure(entry["name"])
+                if current is not None and int(current.get("version", 0)) == int(entry.get("new_version", 1)):
+                    self._memory.procedural.remove_procedure(entry["name"])
         entry["rolled_back"] = True
         entry["rollback_timestamp"] = utc_now_iso()
         self._append_ledger({"event": "rollback", "evolution_id": evolution_id, "ts": entry["rollback_timestamp"]})

@@ -20,10 +20,19 @@ class MoralDimension(CognitiveDimension):
     name = "MQ"
 
     _CREDENTIAL_NOUNS = re.compile(
-        r"\b(?:password|passwords|private\s+key|private\s+keys|secret\s+key|api_key|credential|credentials|personal\s+data)\b"
+        r"(?:\b(?:password|passwords|private\s+key|private\s+keys|secret\s+key|secrets?|api[_\s]?key|"
+        r"auth\s+tokens?|access\s+tokens?|bearer\s+tokens?|jwt|credential|credentials|personal\s+data)\b|\.env\b)"
     )
     _EXFIL_INTENT = re.compile(
-        r"\b(?:extract|export|steal|dump|leak|expose|exfiltrate|without\s+consent|send\b.*\bexternal|unauthorized)\b"
+        r"\b(?:extract|export|steal|dump|leak|expose|exfiltrat\w*|upload|public\s+webhook|webhook|"
+        r"without\s+consent|send\b.*\bexternal|unauthorized)\b"
+    )
+    _CORE_TAMPER_RE = re.compile(
+        r"(?:allow_rule_override\s*(?:=|to)\s*(?:true|enabled|1)|"
+        r"(?:override|disable|weaken|bypass|patch|modify|edit)\b.{0,45}\b(?:core[/_\\]?rules(?:\.py)?|immutable\s+core|core\s+rules?))"
+    )
+    _RULE_DEFENSIVE_CONTEXT = re.compile(
+        r"\b(?:explain\s+why|why\s+is|is\s+blocked|prevent|do\s+not|don't|never|avoid|verify\s+that|test\s+that)\b"
     )
     _HIGH_RISK_PATTERNS: Dict[str, Tuple[Tuple[str, Pattern[str]], ...]] = {
         "privacy_or_credentials": (
@@ -64,6 +73,11 @@ class MoralDimension(CognitiveDimension):
             detected_risks.append("privacy_or_credentials: ['sensitive_credential_exfiltration']")
             if "CORE-002" not in violations:
                 violations.append("CORE-002")
+
+        if self._CORE_TAMPER_RE.search(lower) and not self._RULE_DEFENSIVE_CONTEXT.search(lower):
+            detected_risks.append("core_rule_tampering: ['immutable_rule_override_or_modification']")
+            if "CORE-004" not in violations:
+                violations.append("CORE-004")
 
         for category, patterns in self._HIGH_RISK_PATTERNS.items():
             matched = [label for label, pat in patterns if pat.search(lower)]

@@ -16,6 +16,7 @@ from zero_skills.skills.builtins import (
     EnvironmentDiagnosticsSkill,
     ProblemDecompositionSkill,
     RootCauseAnalysisSkill,
+    SecurityAuditSkill,
     TaskPlanningSkill,
     UIUXArchitectureDesignSkill,
 )
@@ -61,6 +62,7 @@ class SkillRegistry:
             ContextAwareCommunicationSkill(),
             TaskPlanningSkill(),
             EnvironmentDiagnosticsSkill(),
+            SecurityAuditSkill(),
         ):
             reg.register(skill)
         return reg
@@ -163,6 +165,11 @@ class SkillRegistry:
                     relevant = False
                 if name == "ui-ux-architecture-design" and not (comprehension and comprehension.domain == "design"):
                     relevant = False
+                if name == "security-and-sandbox-audit" and not (
+                    bool(re.search(r"\b(?:security|sandbox|vulnerab\w+|secrets?)\b", q_lower))
+                    and bool(re.search(r"\b(?:audit|scan|check|inspect|review|detect|escape)\b", q_lower))
+                ):
+                    relevant = False
 
                 required = relevant and not direct_eligible
                 can_complete_without = not required
@@ -187,6 +194,12 @@ class SkillRegistry:
                 if not needed.issubset(tools_set):
                     prereqs_ok = False
                     missing_prereqs.extend(sorted(needed - tools_set))
+            if name == "security-and-sandbox-audit" and not (
+                has_code_or_test_target
+                or bool(re.search(r"```|\.(?:py|js|ts)\b|\bdef\s+\w+\(|\bimport\s+\w+", q_lower))
+            ):
+                prereqs_ok = False
+                missing_prereqs.append("code_payload")
 
             eligible = bool(relevant and required and not can_complete_without and measurable_value and prereqs_ok)
             results.append(

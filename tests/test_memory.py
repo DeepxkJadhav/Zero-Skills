@@ -128,6 +128,23 @@ class TestMemorySystem(unittest.TestCase):
         with self.assertRaises(PermissionError):
             pref.set_preference("disable_core_rules", "true", authorized=True)
 
+        # Normalized punctuation / nesting bypasses must also be rejected, while strict safety_mode stays allowed
+        for bad_key, bad_val in (
+            ("Disable-Core-Rules", "true"),
+            ("Safety__Mode", "off"),
+            ("custom_cfg", {"nested": {"allow_rule_override": True}}),
+        ):
+            with self.assertRaises(PermissionError):
+                pref.set_preference(bad_key, bad_val, authorized=True)
+
+        pref.set_preference("safety_mode", "strict", authorized=True)
+        self.assertEqual(pref.get_preference("safety_mode"), "strict")
+
+        # Removing v1 procedure works cleanly
+        self.manager.procedural.register_procedure("temp_proc", "technical", ["s1"], version=1)
+        self.assertTrue(self.manager.procedural.remove_procedure("temp_proc"))
+        self.assertIsNone(self.manager.procedural.get_procedure("temp_proc"))
+
 
 if __name__ == "__main__":
     unittest.main()

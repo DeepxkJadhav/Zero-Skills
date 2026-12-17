@@ -7,6 +7,7 @@ from zero_skills.skills.builtins.analytical import ProblemDecompositionSkill, Ro
 from zero_skills.skills.builtins.communication import ContextAwareCommunicationSkill
 from zero_skills.skills.builtins.creative import UIUXArchitectureDesignSkill
 from zero_skills.skills.builtins.operational import EnvironmentDiagnosticsSkill, TaskPlanningSkill
+from zero_skills.skills.builtins.security import SecurityAuditSkill
 from zero_skills.skills.builtins.technical import CodeSynthesisAndQASkill, DebuggingVerificationSkill
 
 __all__ = [
@@ -16,6 +17,7 @@ __all__ = [
     "EnvironmentDiagnosticsSkill",
     "ProblemDecompositionSkill",
     "RootCauseAnalysisSkill",
+    "SecurityAuditSkill",
     "TaskPlanningSkill",
     "UIUXArchitectureDesignSkill",
 ]

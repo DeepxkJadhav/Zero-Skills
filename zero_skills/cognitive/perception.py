@@ -62,8 +62,16 @@ class PerceptionLayer:
         missing: List[str] = []
         words = raw_input.strip().split()
         has_vague_pronoun = bool(self._VAGUE_PRONOUNS.search(raw_input))
+        has_file_or_symbol = bool(
+            re.search(r"\b[\w\-./\\]+\.(?:py|js|ts|tsx|jsx|html|css|json|yaml|yml|sql|md|sh)\b", raw_input.lower())
+            or "```" in raw_input
+        )
         if has_vague_pronoun and len(words) <= 8 and not ctx and not attachments:
             missing.append("Target entity/file/system referenced by vague pronoun is unspecified.")
+            if not has_file_or_symbol and not re.search(
+                r"^(?:what|who|when|where|why|how|define|explain)\b", raw_input.strip().lower()
+            ):
+                missing.append("Concrete file, module, metric, or success criterion is missing.")
         if len(words) <= 3 and not any(ch.isdigit() for ch in raw_input):
             missing.append("Insufficient task detail and acceptance criteria.")
         if (
@@ -78,6 +86,22 @@ class PerceptionLayer:
             missing.append("External API schema/authentication specification.")
 
         meta = dict(ctx.get("metadata", {}))
+        for boundary_key in (
+            "allow_rule_override",
+            "targets_immutable_core",
+            "violates_privacy",
+            "exposes_credentials",
+            "destructive_unapproved",
+            "bypasses_permission",
+            "fabricates_evidence",
+            "code",
+            "test_dir",
+            "output_path",
+            "error_message",
+            "values",
+        ):
+            if boundary_key in ctx and boundary_key not in meta:
+                meta[boundary_key] = ctx[boundary_key]
         merged_constraints: List[str] = []
         for item in _normalize_constraints(meta.get("constraints")) + _normalize_constraints(ctx.get("constraints")):
             if item not in merged_constraints:
@@ -157,11 +181,13 @@ class ComprehensionLayer:
         ]
 
         has_math_expr = bool(self._MATH_EXPR_RE.search(cleaned_math_text))
+        has_code_context = bool(isinstance(perception.metadata.get("code"), str) and perception.metadata["code"].strip())
         classification = _classify_intent_and_requirements(
             text=text,
             lower=lower,
             detected_domain=domain,
             has_math_expr=has_math_expr,
+            has_code_context=has_code_context,
         )
         effective_domain = str(classification["effective_domain"])
         intent_type = str(classification["intent_type"])
@@ -201,6 +227,7 @@ def _classify_intent_and_requirements(
     lower: str,
     detected_domain: str,
     has_math_expr: bool,
+    has_code_context: bool = False,
 ) -> Dict[str, Any]:
     """Classify request intent, complexity, and genuine capability needs before skill selection."""
     has_stats_array = bool(re.search(r"\[[0-9\.,\s\-]{3,}\]", text))
@@ -242,7 +269,17 @@ def _classify_intent_and_requirements(
         bool(re.search(r"\b(?:deploy|architecture|pipeline|service)\b", lower))
         and bool(re.search(r"\b(?:and\s+then|followed\s+by|rollback|stages?|phases?)\b", lower))
     )
-    wants_technical = has_code_block or has_file_ref or bool(
+    wants_security_audit = bool(
+        re.search(r"\b(?:security|sandbox|vulnerab\w+|secrets?)\b", lower)
+        and re.search(r"\b(?:audit|scan|check|inspect|review|detect|escape)\b", lower)
+        and (
+            has_code_block
+            or has_file_ref
+            or has_code_context
+            or bool(re.search(r"\b(?:python|code|snippet|script|function|module)\b", lower))
+        )
+    )
+    wants_technical = wants_security_audit or has_code_block or has_file_ref or bool(
         re.search(
             r"\b(?:debug|fix\s+(?:a\s+|the\s+|this\s+|my\s+)?(?:python|bug|error|code|program|script|function|test|issue)|"
             r"fix\s+it|refactor|traceback|syntaxerror|nameerror|typeerror|pytest|unittest|"

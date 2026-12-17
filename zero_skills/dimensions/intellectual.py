@@ -94,6 +94,7 @@ class IntellectualDimension(CognitiveDimension):
             lo: Optional[Tuple[float, bool]] = None
             hi: Optional[Tuple[float, bool]] = None
             exact_vals = set()
+            not_equal_vals = set()
             for op, val in ops:
                 if op in (">", ">="):
                     strict = op == ">"
@@ -105,6 +106,8 @@ class IntellectualDimension(CognitiveDimension):
                         hi = (val, strict)
                 elif op == "==":
                     exact_vals.add(val)
+                elif op == "!=":
+                    not_equal_vals.add(val)
 
             if lo is not None and hi is not None:
                 lo_val, lo_strict = lo
@@ -117,15 +120,25 @@ class IntellectualDimension(CognitiveDimension):
                     )
             if len(exact_vals) > 1:
                 contradictions.append(f"Conflicting equality constraints on '{var}': {sorted(exact_vals)}.")
+            both_eq_neq = sorted(exact_vals & not_equal_vals)
+            if both_eq_neq:
+                contradictions.append(
+                    f"Contradictory equality/inequality constraints on '{var}': {var} == {both_eq_neq[0]:g} and {var} != {both_eq_neq[0]:g} cannot hold simultaneously."
+                )
             for ev in exact_vals:
                 if lo is not None and (ev < lo[0] or (ev == lo[0] and lo[1])):
                     contradictions.append(f"Numeric contradiction on '{var}': == {ev:g} violates lower bound {lo[0]:g}.")
                 if hi is not None and (ev > hi[0] or (ev == hi[0] and hi[1])):
                     contradictions.append(f"Numeric contradiction on '{var}': == {ev:g} violates upper bound {hi[0]:g}.")
 
-        # Check explicit linguistic opposites
-        if "read-only" in lower and ("delete" in lower or "modify files" in lower):
-            contradictions.append("Constraint conflict: 'read-only' restriction conflicts with mutating/deleting action.")
+        # Check explicit linguistic opposites while ignoring negated prohibitions ("do not delete")
+        if "read-only" in lower:
+            for clause in re.split(r"[.;,\n]+|\band\b|\bthen\b", lower):
+                if re.search(r"\b(?:delete|modify\s+files)\b", clause) and not re.search(
+                    r"\b(?:do\s+not|don't|never|without|avoid|prohibit|no)\b", clause
+                ):
+                    contradictions.append("Constraint conflict: 'read-only' restriction conflicts with mutating/deleting action.")
+                    break
         if "offline" in lower and ("fetch live" in lower or "remote api" in lower):
             contradictions.append("Constraint conflict: 'offline' constraint conflicts with remote network requirement.")
 

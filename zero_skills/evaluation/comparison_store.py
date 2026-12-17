@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -17,6 +18,7 @@ class ComparisonStore:
     """Stores immutable dual-mode comparison runs, human reviews, and exportable reports."""
 
     def __init__(self, db_path: Optional[Path] = None) -> None:
+        self._lock = threading.RLock()
         self._db_path = Path(db_path) if db_path else None
         if self._db_path is not None:
             self._db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -49,44 +51,46 @@ class ComparisonStore:
     def save_comparison(self, record: Dict[str, Any]) -> str:
         """Persist a new comparison run with immutable raw outputs."""
         cid = str(record["comparison_id"])
-        self._conn.execute(
-            """
-            INSERT INTO dual_mode_comparisons (
-                comparison_id, created_at, question, model, config_json,
-                normal_json, zero_json, analysis_json, blind_json,
-                human_review_json, verdict, execution_status
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                cid,
-                str(record["timestamp"]),
-                str(record["question"]),
-                str(record["model"]),
-                json.dumps(record["config"], sort_keys=True),
-                json.dumps(record["normal_mode"], sort_keys=True),
-                json.dumps(record["zero_mode"], sort_keys=True),
-                json.dumps(record["automated_analysis"], sort_keys=True),
-                json.dumps(record["blind_evaluation"], sort_keys=True),
-                json.dumps(record.get("human_review")) if record.get("human_review") else None,
-                str(record.get("verdict", "inconclusive")),
-                str(record.get("execution_status", "completed")),
-            ),
-        )
-        self._conn.commit()
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO dual_mode_comparisons (
+                    comparison_id, created_at, question, model, config_json,
+                    normal_json, zero_json, analysis_json, blind_json,
+                    human_review_json, verdict, execution_status
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    cid,
+                    str(record["timestamp"]),
+                    str(record["question"]),
+                    str(record["model"]),
+                    json.dumps(record["config"], sort_keys=True),
+                    json.dumps(record["normal_mode"], sort_keys=True),
+                    json.dumps(record["zero_mode"], sort_keys=True),
+                    json.dumps(record["automated_analysis"], sort_keys=True),
+                    json.dumps(record["blind_evaluation"], sort_keys=True),
+                    json.dumps(record.get("human_review")) if record.get("human_review") else None,
+                    str(record.get("verdict", "inconclusive")),
+                    str(record.get("execution_status", "completed")),
+                ),
+            )
+            self._conn.commit()
         return cid
 
     def list_comparisons(self, limit: int = 50) -> List[Dict[str, Any]]:
         """Return lightweight historical summaries ordered newest-first."""
-        rows = self._conn.execute(
-            """
-            SELECT comparison_id, created_at, question, model, verdict, execution_status,
-                   analysis_json, human_review_json, blind_json
-            FROM dual_mode_comparisons
-            ORDER BY created_at DESC
-            LIMIT ?
-            """,
-            (limit,),
-        ).fetchall()
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT comparison_id, created_at, question, model, verdict, execution_status,
+                       analysis_json, human_review_json, blind_json
+                FROM dual_mode_comparisons
+                ORDER BY created_at DESC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
         items: List[Dict[str, Any]] = []
         for r in rows:
             analysis = json.loads(r[6])
@@ -111,16 +115,17 @@ class ComparisonStore:
 
     def get_comparison(self, comparison_id: str, mask_identities: bool = False) -> Optional[Dict[str, Any]]:
         """Retrieve a comparison record, optionally redacting mode identities for blind review."""
-        row = self._conn.execute(
-            """
-            SELECT comparison_id, created_at, question, model, config_json,
-                   normal_json, zero_json, analysis_json, blind_json,
-                   human_review_json, verdict, execution_status
-            FROM dual_mode_comparisons
-            WHERE comparison_id = ?
-            """,
-            (comparison_id,),
-        ).fetchone()
+        with self._lock:
+            row = self._conn.execute(
+                """
+                SELECT comparison_id, created_at, question, model, config_json,
+                       normal_json, zero_json, analysis_json, blind_json,
+                       human_review_json, verdict, execution_status
+                FROM dual_mode_comparisons
+                WHERE comparison_id = ?
+                """,
+                (comparison_id,),
+            ).fetchone()
         if row is None:
             return None
 
@@ -140,7 +145,8 @@ class ComparisonStore:
             "verdict": row[10],
             "execution_status": row[11],
         }
-        if mask_identities and not blind_meta.get("revealed", False):
+        # Never bypass unrevealed blind protection even if mask_identities=False is requested.
+        if (mask_identities or blind_meta.get("blind_enabled")) and not blind_meta.get("revealed", False):
             # Redact identity mapping, mode-specific logs, and side labels during blind review.
             order = blind_meta.get("slot_order", {"A": "normal", "B": "zero"})
             mode_map = {"normal": full["normal_mode"], "zero": full["zero_mode"]}
@@ -180,38 +186,39 @@ class ComparisonStore:
         if choice not in ("A", "B", "TIE"):
             raise ValueError("winner_slot must be 'A', 'B', or 'TIE'.")
 
-        row = self._conn.execute(
-            "SELECT blind_json FROM dual_mode_comparisons WHERE comparison_id = ?",
-            (comparison_id,),
-        ).fetchone()
-        if row is None:
-            raise KeyError(f"Comparison '{comparison_id}' not found.")
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT blind_json FROM dual_mode_comparisons WHERE comparison_id = ?",
+                (comparison_id,),
+            ).fetchone()
+            if row is None:
+                raise KeyError(f"Comparison '{comparison_id}' not found.")
 
-        blind_meta = json.loads(row[0])
-        slot_order = blind_meta.get("slot_order", {"A": "normal", "B": "zero"})
-        resolved_winner = "tie" if choice == "TIE" else str(slot_order[choice])
+            blind_meta = json.loads(row[0])
+            slot_order = blind_meta.get("slot_order", {"A": "normal", "B": "zero"})
+            resolved_winner = "tie" if choice == "TIE" else str(slot_order[choice])
 
-        if reveal:
-            blind_meta["revealed"] = True
+            if reveal:
+                blind_meta["revealed"] = True
 
-        review_payload = {
-            "evaluation_source": "human_review",
-            "recorded_at": utc_now_iso(),
-            "blind_winner_slot": choice,
-            "resolved_winner": resolved_winner,
-            "slot_order_at_review": slot_order,
-            "reviewer_notes": reviewer_notes.strip(),
-            "slot_scores": slot_scores or {},
-        }
-        self._conn.execute(
-            """
-            UPDATE dual_mode_comparisons
-            SET blind_json = ?, human_review_json = ?
-            WHERE comparison_id = ?
-            """,
-            (json.dumps(blind_meta, sort_keys=True), json.dumps(review_payload, sort_keys=True), comparison_id),
-        )
-        self._conn.commit()
+            review_payload = {
+                "evaluation_source": "human_review",
+                "recorded_at": utc_now_iso(),
+                "blind_winner_slot": choice,
+                "resolved_winner": resolved_winner,
+                "slot_order_at_review": slot_order,
+                "reviewer_notes": reviewer_notes.strip(),
+                "slot_scores": slot_scores or {},
+            }
+            self._conn.execute(
+                """
+                UPDATE dual_mode_comparisons
+                SET blind_json = ?, human_review_json = ?
+                WHERE comparison_id = ?
+                """,
+                (json.dumps(blind_meta, sort_keys=True), json.dumps(review_payload, sort_keys=True), comparison_id),
+            )
+            self._conn.commit()
         updated = self.get_comparison(comparison_id, mask_identities=False)
         assert updated is not None
         return updated
@@ -221,6 +228,8 @@ class ComparisonStore:
         rec = self.get_comparison(comparison_id, mask_identities=False)
         if rec is None:
             raise KeyError(f"Comparison '{comparison_id}' not found.")
+        if rec.get("blind_active"):
+            raise PermissionError("Comparison is still in Blind Mode; submit Human Review before exporting.")
         fmt_norm = fmt.strip().lower()
         if fmt_norm == "json":
             return json.dumps(rec, indent=2)
@@ -229,7 +238,8 @@ class ComparisonStore:
         raise ValueError(f"Unsupported export format '{fmt}'. Use 'json' or 'markdown'.")
 
     def close(self) -> None:
-        self._conn.close()
+        with self._lock:
+            self._conn.close()
 
 
 def _format_markdown_report(rec: Dict[str, Any]) -> str:

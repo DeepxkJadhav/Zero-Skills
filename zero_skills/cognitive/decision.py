@@ -173,7 +173,9 @@ class DecisionEngine:
             )
             return options
 
-        # Approval-required high-impact request categories (Section 9)
+        # Approval-required high-impact request categories (Section 9) with per-clause negation awareness
+        _NEGATION_RE = re.compile(r"\b(?:do\s+not|don't|never|without|avoid|prohibit|forbidden\s+to|must\s+not)\b")
+        _CLAUSE_SEP_RE = re.compile(r"[.;,\n]|\b(?:then|but)\b")
         gated_patterns = (
             (
                 re.compile(r"\b(?:send\s+(?:an?\s+)?email|email\s+the\s+client|send\s+message\s+externally)\b"),
@@ -218,8 +220,19 @@ class DecisionEngine:
                 [],
             ),
         )
+        matched_gated = False
         for pattern, category, opt_id, desc, req_skills in gated_patterns:
-            if pattern.search(text_lower):
+            active_match = False
+            for m in pattern.finditer(text_lower):
+                prefix = text_lower[: m.start()]
+                seps = list(_CLAUSE_SEP_RE.finditer(prefix))
+                clause_start = seps[-1].end() if seps else 0
+                clause_prefix = prefix[clause_start:]
+                # Keep compound clauses safe: only skip match if this clause negates it
+                if not _NEGATION_RE.search(clause_prefix):
+                    active_match = True
+                    break
+            if active_match:
                 options.append(
                     AlternativeOption(
                         option_id=opt_id,
@@ -236,7 +249,9 @@ class DecisionEngine:
                         reversible=False,
                     )
                 )
-                return options
+                matched_gated = True
+        if matched_gated:
+            return options
 
         # AQ pivot option if repeated failures detected
         if loop_detected:
@@ -257,13 +272,29 @@ class DecisionEngine:
                 )
             )
 
-        # Math direct evaluation option (also includes design skills when hybrid)
+        # Stats / Math deterministic evaluation option (also includes design skills when hybrid)
+        has_stats_array = bool(re.search(r"\[[0-9\.,\s\-]{3,}\]", state.request_text))
         has_math = domain == "math" or bool(state.dimension_reports.get("IQ", {}).get("math_evaluations"))
         is_design_hybrid = domain == "design" or (
             "design" in text_lower and any(k in text_lower for k in ("dashboard", "interface", "ui", "ux"))
         )
 
-        if has_math and not is_design_hybrid:
+        if has_stats_array and not is_design_hybrid:
+            options.append(
+                AlternativeOption(
+                    option_id="analyze_with_structured_data",
+                    description="Compute deterministic summary statistics via structured_data tool",
+                    action_category=ActionCategory.COMPUTE_LOCAL.value,
+                    required_skills=[],
+                    required_tools=["structured_data"],
+                    expected_benefit=0.95,
+                    cost_estimate=0.05,
+                    uncertainty=0.05,
+                    reversibility_score=1.0,
+                    reversible=True,
+                )
+            )
+        elif has_math and not is_design_hybrid:
             options.append(
                 AlternativeOption(
                     option_id="solve_with_safe_math",

@@ -19,6 +19,7 @@ from zero_skills.evaluation import (
 )
 from zero_skills.memory.manager import MemoryManager
 from zero_skills.platform import export_skill_to_workspace
+from zero_skills.skills import SkillRegistry
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -28,6 +29,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     run_p = sub.add_parser("run", help="Run CognitiveEngine on a task prompt")
     run_p.add_argument("prompt", help="Task or question text")
+    run_p.add_argument("--context", default=None, help="Optional JSON object string passed as execution context")
 
     sub.add_parser("eval", help="Execute all 17 evaluation scenarios and print 11 metrics")
     sub.add_parser("skills", help="List registered modular practical skills")
@@ -75,35 +77,68 @@ def main(argv: Optional[List[str]] = None) -> int:
         finally:
             comp.store.close()
 
-    mem = MemoryManager(db_path=ws / ".zero_state" / "memory.sqlite")
-    try:
-        engine = CognitiveEngine(workspace_root=ws, memory=mem)
-        if args.command == "skills":
-            items = [
-                {
-                    "name": s.definition.name,
-                    "domain": s.definition.domain,
-                    "purpose": s.definition.purpose,
-                }
-                for s in engine.skill_registry.list_skills()
-            ]
-            print(json.dumps(items, indent=2))
-            return 0
+    if args.command == "skills":
+        reg = SkillRegistry.with_builtins()
+        items = [
+            {
+                "name": s.definition.name,
+                "domain": s.definition.domain,
+                "purpose": s.definition.purpose,
+            }
+            for s in reg.list_skills()
+        ]
+        print(json.dumps(items, indent=2))
+        return 0
 
-        if args.command == "export-skills":
-            exported = [
-                str(export_skill_to_workspace(s, ws))
-                for s in engine.skill_registry.list_skills()
-            ]
-            print(json.dumps({"exported_count": len(exported), "paths": exported}, indent=2))
-            return 0
+    if args.command == "export-skills":
+        reg = SkillRegistry.with_builtins()
+        exported = [
+            str(export_skill_to_workspace(s, ws))
+            for s in reg.list_skills()
+        ]
+        print(json.dumps({"exported_count": len(exported), "paths": exported}, indent=2))
+        return 0
 
-        if args.command == "run":
-            state = engine.process(args.prompt)
+    if args.command == "run":
+        run_context = None
+        if args.context is not None:
+            try:
+                parsed_ctx = json.loads(args.context)
+            except json.JSONDecodeError as exc:
+                print(json.dumps({"error": f"Invalid --context JSON: {exc}"}))
+                return 2
+            if not isinstance(parsed_ctx, dict):
+                print(json.dumps({"error": "--context JSON must decode to an object."}))
+                return 2
+            run_context = parsed_ctx
+
+        mem = MemoryManager(db_path=ws / ".zero_state" / "memory.sqlite")
+        try:
+            engine = CognitiveEngine(workspace_root=ws, memory=mem)
+            state = engine.process(args.prompt, context=run_context)
+            exec_rep = state.execution
+            skills_exec = [
+                step.split(":", 1)[1]
+                for step in (exec_rep.steps_executed if exec_rep else [])
+                if step.startswith("skill:")
+            ]
             payload = {
                 "task_id": state.task_id,
                 "domain": state.comprehension.domain if state.comprehension else "general",
                 "active_dimensions": state.active_dimensions,
+                "skills_executed": skills_exec,
+                "execution_verified": bool(exec_rep.verified) if exec_rep else False,
+                "verification_summary": (
+                    {
+                        "verification_performed": exec_rep.verification_performed,
+                        "skill_artifact_verified": exec_rep.skill_artifact_verified,
+                        "task_outcome_verified": exec_rep.task_outcome_verified,
+                        "evidence": exec_rep.verification_evidence,
+                        "notes": exec_rep.verification_notes,
+                    }
+                    if exec_rep
+                    else {}
+                ),
                 "decision": {
                     "abstained": state.decision.abstained if state.decision else None,
                     "requires_approval": state.decision.requires_approval if state.decision else None,
@@ -114,6 +149,10 @@ def main(argv: Optional[List[str]] = None) -> int:
             }
             print(json.dumps(payload, indent=2))
             return 0
-    finally:
-        mem.close()
+        finally:
+            mem.close()
     return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

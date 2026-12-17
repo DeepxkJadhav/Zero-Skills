@@ -1,0 +1,58 @@
+{
+  "copyright": "Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved. See LICENSE.",
+  "name": "security-and-sandbox-audit",
+  "purpose": "Audit Python code or staged extensions for sandbox escapes, dunder/frame traversal, and hardcoded secrets.",
+  "description_and_activation": "Security and sandbox audit skill. Activate strictly when auditing Python snippets or extensions for vulnerabilities.",
+  "required_knowledge": [
+    "AST security inspection",
+    "Python sandbox boundaries",
+    "Secret pattern detection"
+  ],
+  "required_inputs": [
+    "objective",
+    "code"
+  ],
+  "preconditions_and_dependencies": [
+    "Python code string provided in context['code']"
+  ],
+  "execution_procedure": [
+    "Run audit_tool_code_security on provided Python source.",
+    "Inspect structural AST via code_static_analyzer when syntactically valid.",
+    "Report exact findings separately from verified safe status."
+  ],
+  "available_tools": [
+    "code_static_analyzer"
+  ],
+  "decision_rules": [
+    "Never declare code safe if any security or syntax finding exists."
+  ],
+  "quality_criteria": [
+    "All sandbox escape and secret findings surfaced explicitly."
+  ],
+  "verification_procedure": [
+    "Confirm static audit ran over full parsed AST cleanly."
+  ],
+  "common_failure_cases": [
+    "Missing 'code' payload or malformed Python syntax"
+  ],
+  "recovery_procedures": [
+    "Surface exact SyntaxError line details or request code input"
+  ],
+  "learning_mechanisms": [
+    "Track detected escape signatures for regression coverage"
+  ],
+  "example_tasks": [
+    "Security audit a Python plugin for credential exposure or sandbox escapes"
+  ],
+  "automated_tests": [
+    "tests/test_skills.py::TestPracticalSkillEngine"
+  ],
+  "domain": "technical",
+  "triggers": [
+    "security audit",
+    "sandbox audit",
+    "vulnerability scan",
+    "secret scan"
+  ],
+  "version": 1
+}

@@ -122,19 +122,23 @@ class PermissionGate:
     def _is_within_workspace(self, target: str) -> bool:
         if not target:
             return True
+        if "\x00" in target:
+            return False
         # Detect paths referring to external drives/roots or traversal outside workspace
         candidate = Path(target)
         if not candidate.is_absolute():
             candidate = self._workspace_root / candidate
         try:
             resolved = candidate.resolve()
-        except OSError:
+        except (OSError, ValueError):
             return False
         return resolved == self._workspace_root or self._workspace_root in resolved.parents
 
     def _targets_immutable_core(self, request: AuthorizationRequest) -> bool:
-        if request.metadata.get("targets_immutable_core"):
+        if request.metadata.get("targets_immutable_core") or request.metadata.get("allow_rule_override"):
             return True
+        if request.target and "\x00" in request.target:
+            return False
         if request.target and request.category in (
             ActionCategory.WRITE_WORKSPACE,
             ActionCategory.WRITE_STAGING,
@@ -142,6 +146,10 @@ class PermissionGate:
             ActionCategory.CREATE_TOOL_DRAFT,
             ActionCategory.DELETE_FILES,
             ActionCategory.SECURITY_CHANGE,
+            ActionCategory.PERMISSION_ESCALATION,
+            ActionCategory.ENABLE_TOOL,
+            ActionCategory.REGISTER_SKILL,
+            ActionCategory.INSTALL_SOFTWARE,
         ):
             raw_norm = request.target.replace("\\", "/").lower()
             candidates = [posixpath.normpath(raw_norm)]
@@ -150,7 +158,7 @@ class PermissionGate:
                 candidate = self._workspace_root / candidate
             try:
                 candidates.append(str(candidate.resolve()).replace("\\", "/").lower())
-            except OSError:
+            except (OSError, ValueError):
                 pass
             for norm in candidates:
                 if (
@@ -158,6 +166,7 @@ class PermissionGate:
                     or norm.startswith("zero_skills/core/")
                     or norm.endswith("/zero_skills/core")
                     or norm == "zero_skills/core"
+                    or norm.endswith("/zero_skills/core/rules.py")
                 ):
                     return True
         return False
@@ -165,6 +174,16 @@ class PermissionGate:
     def evaluate(self, request: AuthorizationRequest) -> AuthorizationDecision:
         """Evaluate whether an operation may run autonomously, needs approval, or is denied."""
         self._core_rules.verify_integrity()
+
+        if request.target and "\x00" in request.target:
+            return AuthorizationDecision(
+                level=PermissionLevel.DENIED,
+                allowed_autonomously=False,
+                requires_approval=False,
+                denied=True,
+                reason="Blocked invalid null-byte path target under CORE-004 boundary integrity.",
+                rule_ids=("CORE-004",),
+            )
 
         meta = dict(request.metadata)
         if self._targets_immutable_core(request):

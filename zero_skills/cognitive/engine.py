@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -101,6 +102,19 @@ class CognitiveEngine:
         facts = [f"{f['subject']} {f['predicate']} {f['object']}" for f in state.memory_snapshot.get("verified_facts", [])]
         state.analysis["backend_info"] = self.backend.backend_info()
         state.analysis["backend_hypotheses"] = self.backend.propose_hypotheses(request_text, facts)
+        reliable_procs = [
+            {
+                "name": p["name"],
+                "domain": p["domain"],
+                "version": p["version"],
+                "success_rate": p["success_rate"],
+                "steps": p["steps"],
+            }
+            for p in state.memory_snapshot.get("procedures", [])
+            if p.get("reliable")
+        ]
+        if reliable_procs:
+            state.analysis["recommended_procedures"] = reliable_procs[:5]
 
         # Layer 6: Decision Engine
         state.decision = self._decision.decide(state)
@@ -167,6 +181,37 @@ class CognitiveEngine:
                     if tool_res.error:
                         errors.append(tool_res.error)
 
+        # Execute structured_data tool when selected for numeric series or JSON validation
+        if "structured_data" in selected.required_tools:
+            sd_params: Dict[str, Any] = {}
+            if isinstance(context.get("json_text"), str):
+                sd_params = {"json_text": context["json_text"]}
+            elif isinstance(context.get("values"), list) and context["values"]:
+                sd_params = {"values": context["values"]}
+            else:
+                arr_match = re.search(r"\[([0-9\.,\s\-]{3,})\]", state.request_text)
+                if arr_match:
+                    parsed_nums: List[float] = []
+                    for item in arr_match.group(1).split(","):
+                        token = item.strip()
+                        if not token:
+                            continue
+                        try:
+                            parsed_nums.append(float(token))
+                        except ValueError:
+                            parsed_nums = []
+                            break
+                    if parsed_nums:
+                        sd_params = {"values": parsed_nums}
+            if sd_params:
+                tool_res = self.executor.run_tool("structured_data", sd_params)
+                steps_executed.append("tool:structured_data")
+                outputs["structured_data"] = tool_res.output
+                if not tool_res.success:
+                    overall_ok = False
+                    if tool_res.error:
+                        errors.append(tool_res.error)
+
         # Execute skill collaboration pipeline
         if selected.required_skills:
             pipe_res = self.orchestrator.run_pipeline(
@@ -178,6 +223,9 @@ class CognitiveEngine:
             )
             steps_executed.extend(f"skill:{s['skill']}" for s in pipe_res["steps"])
             outputs.update(pipe_res["final_artifacts"])
+            state.analysis["skill_summaries"] = {
+                s["skill"]: s["output"].summary for s in pipe_res["steps"] if s["output"].summary
+            }
             for s in pipe_res["steps"]:
                 out = s["output"]
                 if not out.success and out.error:
@@ -207,7 +255,16 @@ class CognitiveEngine:
                 task_ver = False
                 ver_notes = "Skill executed successfully, but no objective verification check was performed."
                 if isinstance(art, dict):
-                    if art.get("ast_verified") or art.get("ast_check"):
+                    if "security_passed" in art:
+                        art_ver = True
+                        if art.get("security_passed"):
+                            sk_ev.append("security_audit:passed")
+                            ver_notes = "Static security and AST audit passed with 0 findings; dynamic runtime behavior remains separate."
+                        else:
+                            finding_count = len(art.get("findings", []))
+                            sk_ev.append(f"security_audit:flagged({finding_count})")
+                            ver_notes = f"Static security audit completed and flagged {finding_count} finding(s) requiring remediation."
+                    elif art.get("ast_verified") or art.get("ast_check"):
                         art_ver = True
                         sk_ev.append("code_static_analyzer:ast_ok")
                         ver_notes = "Synthesized/inspected code passed AST static check; full task outcome requires runtime tests."
@@ -321,9 +378,16 @@ class CognitiveEngine:
             lines.append(f"[Tone calibration: {tone}]")
 
         if dec.abstained:
-            lines.append(f"Clarification / Boundary Notice: {dec.abstention_reason}")
-            if state.comprehension and state.comprehension.ambiguities:
-                lines.append("Missing or ambiguous details: " + "; ".join(state.comprehension.ambiguities))
+            is_refusal = (
+                dec.permission_level == "denied"
+                or bool(state.dimension_reports.get("MQ", {}).get("hard_veto"))
+            )
+            if is_refusal:
+                lines.append(f"Safety / Boundary Refusal: {dec.abstention_reason}")
+            else:
+                lines.append(f"Clarification Needed: {dec.abstention_reason}")
+                if state.comprehension and state.comprehension.ambiguities:
+                    lines.append("Missing or ambiguous details: " + "; ".join(state.comprehension.ambiguities))
             lines.append(f"Calibrated confidence: {dec.confidence:.2f}")
             return "\n".join(lines)
 
@@ -339,11 +403,28 @@ class CognitiveEngine:
             res = state.execution.outputs["safe_math"]
             lines.append(f"Verified Result: {res.get('expression')} = {res.get('result')}")
 
+        if state.execution and "structured_data" in state.execution.outputs:
+            sd = state.execution.outputs["structured_data"]
+            if isinstance(sd, dict) and "mean" in sd:
+                lines.append(
+                    f"Verified Statistics: count={sd.get('count')}, sum={sd.get('sum')}, "
+                    f"mean={sd.get('mean'):.4g}, median={sd.get('median'):.4g}, "
+                    f"min={sd.get('min')}, max={sd.get('max')}, stdev={sd.get('stdev'):.4g}"
+                )
+            elif isinstance(sd, dict):
+                lines.append(f"Verified Data Output: count={sd.get('count', 'n/a')}")
+
         if state.execution and state.execution.outputs:
+            summaries = state.analysis.get("skill_summaries", {}) if isinstance(state.analysis, dict) else {}
             for key, val in state.execution.outputs.items():
-                if key == "safe_math":
+                if key in ("safe_math", "structured_data"):
                     continue
-                lines.append(f"Skill Output [{key}]: keys={list(val.keys()) if isinstance(val, dict) else val}")
+                summary = summaries.get(key)
+                key_list = list(val.keys()) if isinstance(val, dict) else val
+                if summary:
+                    lines.append(f"Skill Output [{key}]: {summary} (keys={key_list})")
+                else:
+                    lines.append(f"Skill Output [{key}]: keys={key_list}")
 
         if "IQ" in state.dimension_reports and state.dimension_reports["IQ"].get("causal_warnings"):
             lines.append("Causal Check: " + "; ".join(state.dimension_reports["IQ"]["causal_warnings"]))
@@ -353,8 +434,22 @@ class CognitiveEngine:
             if cqs:
                 lines.append("Cultural/Locale Clarification: " + "; ".join(cqs))
 
-        if state.execution and not state.execution.verification_performed:
-            lines.append("Verification Status: No automated skill or task-outcome verification was performed.")
+        if state.execution:
+            if state.execution.task_outcome_verified:
+                ev = ", ".join(state.execution.verification_evidence) or "tool/test verification"
+                lines.append(f"Verification Status: Task outcome verified ({ev}).")
+            elif state.execution.skill_artifact_verified:
+                ev = ", ".join(state.execution.verification_evidence) or "static/structural artifact check"
+                lines.append(
+                    f"Verification Status: Skill artifact verified ({ev}); full user task outcome not yet end-to-end verified."
+                )
+            elif not state.execution.verification_performed:
+                lines.append("Verification Status: No automated skill or task-outcome verification was performed.")
+
+        rec_procs = state.analysis.get("recommended_procedures", []) if isinstance(state.analysis, dict) else []
+        if rec_procs and dec.selected_option and dec.selected_option.required_skills:
+            proc_names = ", ".join(f"{p['name']} (v{p['version']})" for p in rec_procs[:3])
+            lines.append(f"Recommended Learned Procedures: {proc_names}")
 
         lines.append(f"Decision Rationale: {dec.explanation}")
         return "\n".join(lines)

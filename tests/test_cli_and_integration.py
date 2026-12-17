@@ -30,7 +30,7 @@ class TestCliCompatibilityAndArchitectureRules(unittest.TestCase):
             "evaluation": 7,
             "cli": 8,
         }
-        pkg_root = Path("c:/Zero/zero_skills")
+        pkg_root = Path(__file__).resolve().parents[1] / "zero_skills"
         for py_file in pkg_root.rglob("*.py"):
             rel = py_file.relative_to(pkg_root)
             top = rel.parts[0].removesuffix(".py")
@@ -63,12 +63,24 @@ class TestCliCompatibilityAndArchitectureRules(unittest.TestCase):
 
     def test_cli_commands_run_cleanly(self):
         with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
             buf = io.StringIO()
             with redirect_stdout(buf):
                 rc = cli_main(["--workspace", tmp, "skills"])
             self.assertEqual(rc, 0)
             skills_list = json.loads(buf.getvalue())
-            self.assertGreaterEqual(len(skills_list), 8)
+            self.assertEqual(len(skills_list), 9)
+            self.assertIn("security-and-sandbox-audit", {s["name"] for s in skills_list})
+            # Read-only commands must not materialize .zero_state/memory.sqlite in clean workspaces
+            self.assertFalse((ws / ".zero_state").exists())
+
+            buf3 = io.StringIO()
+            with redirect_stdout(buf3):
+                rc3 = cli_main(["--workspace", tmp, "export-skills"])
+            self.assertEqual(rc3, 0)
+            exp_out = json.loads(buf3.getvalue())
+            self.assertEqual(exp_out["exported_count"], 9)
+            self.assertFalse((ws / ".zero_state").exists())
 
             buf2 = io.StringIO()
             with redirect_stdout(buf2):
@@ -76,13 +88,28 @@ class TestCliCompatibilityAndArchitectureRules(unittest.TestCase):
             self.assertEqual(rc2, 0)
             run_out = json.loads(buf2.getvalue())
             self.assertIn("63", run_out["response"])
+            self.assertTrue(run_out["execution_verified"])
 
-            buf3 = io.StringIO()
-            with redirect_stdout(buf3):
-                rc3 = cli_main(["--workspace", tmp, "export-skills"])
-            self.assertEqual(rc3, 0)
-            exp_out = json.loads(buf3.getvalue())
-            self.assertGreaterEqual(exp_out["exported_count"], 8)
+            buf_ctx = io.StringIO()
+            with redirect_stdout(buf_ctx):
+                rc_ctx = cli_main(
+                    [
+                        "--workspace",
+                        tmp,
+                        "run",
+                        "Run security audit on Python code",
+                        "--context",
+                        json.dumps({"code": "import os\nos.system('id')\n"}),
+                    ]
+                )
+            self.assertEqual(rc_ctx, 0)
+            ctx_out = json.loads(buf_ctx.getvalue())
+            self.assertIn("security-and-sandbox-audit", ctx_out["skills_executed"])
+
+            buf_bad = io.StringIO()
+            with redirect_stdout(buf_bad):
+                rc_bad = cli_main(["--workspace", tmp, "run", "hello", "--context", "{not-json"])
+            self.assertEqual(rc_bad, 2)
 
 
 if __name__ == "__main__":

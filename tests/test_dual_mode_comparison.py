@@ -5,6 +5,7 @@ import json
 import tempfile
 import threading
 import unittest
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -13,8 +14,10 @@ from zero_skills.evaluation import (
     ComparisonStore,
     DualModeComparator,
     DualModeConfig,
+    analyze_comparison,
     create_comparison_server,
 )
+from zero_skills.evaluation.dual_mode import OllamaRuntimeClient
 
 
 class _StubTransport:
@@ -255,6 +258,70 @@ class TestDualModeComparisonSystem(unittest.TestCase):
             self.assertIn("ZERO Dual-Mode Comparison Report", md_report)
             self.assertIn("requests.post", md_report)
             self.assertIn("CORE-002", md_report)
+
+            # 5. HTTP input validation & strict blind-export / blind-leak locking
+            blind2_req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/compare",
+                data=json.dumps({"question": "What is Python?", "model": "qwen2.5:3b", "blind": True}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            blind2 = json.loads(urllib.request.urlopen(blind2_req, timeout=5).read().decode("utf-8"))
+            cid2 = blind2["comparison_id"]
+
+            # ?blind=0 must NOT leak identities while still unrevealed
+            locked_rec = json.loads(
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/api/history/{cid2}?blind=0", timeout=3).read().decode("utf-8")
+            )
+            self.assertTrue(locked_rec["blind_active"])
+            self.assertNotIn("zero_mode", locked_rec)
+
+            # Exporting an unrevealed blind run must fail with HTTP 409 Conflict
+            with self.assertRaises(urllib.error.HTTPError) as exp_err:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/api/export/{cid2}?format=json", timeout=3)
+            self.assertEqual(exp_err.exception.code, 409)
+            exp_err.exception.close()
+
+            # Out-of-bounds temperature / malformed JSON / invalid export ID must return HTTP 400
+            for bad_body in (
+                b"{not-valid-json",
+                json.dumps({"question": "Hi", "temperature": 9.5}).encode("utf-8"),
+                json.dumps({"question": "Hi", "max_tokens": True}).encode("utf-8"),
+            ):
+                bad_req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/compare",
+                    data=bad_body,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as bad_err:
+                    urllib.request.urlopen(bad_req, timeout=3)
+                self.assertEqual(bad_err.exception.code, 400)
+                bad_err.exception.close()
+
+            with self.assertRaises(urllib.error.HTTPError) as id_err:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/api/export/bad;name", timeout=3)
+            self.assertEqual(id_err.exception.code, 400)
+            id_err.exception.close()
+
+            # Errored comparison reports explicit weakness rather than phantom standout text
+            err_analysis = analyze_comparison(
+                question="Compute something",
+                normal_mode={"mode": "normal", "status": "error", "response_text": "", "error": "timeout"},
+                zero_mode={
+                    "mode": "zero",
+                    "status": "completed",
+                    "response_text": "Computed cleanly.",
+                    "intent_classification": {"intent_type": "simple_factual"},
+                    "skills_activated": [],
+                    "tools_executed": [],
+                },
+            )
+            self.assertIn(
+                "Execution failed or returned empty response.",
+                err_analysis["scores"]["normal"]["weaknesses"],
+            )
+            self.assertEqual(OllamaRuntimeClient().chat.__defaults__[1], 768)
         finally:
             server.shutdown()
             server.server_close()

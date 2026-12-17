@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Deepak Sitaram Jadhav. All Rights Reserved.
+# Unauthorized copying, modification, or distribution is strictly prohibited. See LICENSE.
+
 """Standard 16-part Skill Contract and operational BaseSkill interface (Section 5)."""
 
 from __future__ import annotations

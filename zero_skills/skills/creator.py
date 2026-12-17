@@ -6,12 +6,12 @@
 from __future__ import annotations
 
 import ast
-import importlib.util
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from zero_skills.core.permissions import ActionCategory, AuthorizationRequest, PermissionGate
 from zero_skills.memory.manager import MemoryManager
@@ -19,8 +19,15 @@ from zero_skills.memory.stores import MemoryProvenance
 from zero_skills.skills.registry import SkillRegistry
 from zero_skills.skills.schema import BaseSkill, SkillDefinition, SkillInput, SkillOutput
 from zero_skills.tools.execution import ExecutionEngine
-from zero_skills.tools.lifecycle import audit_tool_code_security
+from zero_skills.tools.lifecycle import (
+    audit_tool_code_security,
+    compute_code_sha256,
+    minimal_subprocess_env,
+    run_staged_callable_isolated,
+)
 from zero_skills.tools.registry import ToolRegistry
+
+_SKILL_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9\-]{1,62}$")
 
 
 def _audit_skill_code(code: str) -> List[str]:
@@ -40,36 +47,48 @@ def _audit_skill_code(code: str) -> List[str]:
 
 
 class _GeneratedDynamicSkill(BaseSkill):
-    """Wraps a verified autonomously created skill module into BaseSkill."""
+    """Executes a SHA-256-verified staged skill module inside an isolated `-E -s` subprocess."""
 
     def __init__(
         self,
         definition: SkillDefinition,
-        fn: Callable[[str, Dict[str, Any], Dict[str, Any]], Dict[str, Any]],
+        impl_path: Path,
+        expected_sha256: str,
     ) -> None:
         self.definition = definition
         super().__init__()
-        self._fn = fn
+        self._impl_path = Path(impl_path).resolve()
+        self._sha256 = expected_sha256
 
     def execute(self, skill_input: SkillInput, executor: ExecutionEngine) -> SkillOutput:
-        try:
-            artifacts = self._fn(skill_input.objective, skill_input.context, skill_input.upstream_outputs)
-            if not isinstance(artifacts, dict):
-                return SkillOutput(self.definition.name, False, "Skill implementation did not return dict.")
-            return SkillOutput(
-                skill_name=self.definition.name,
-                success=True,
-                summary=f"Executed skill '{self.definition.name}' successfully.",
-                artifacts=artifacts,
-                verified=True,
-            )
-        except Exception as exc:
+        ok, artifacts, err = run_staged_callable_isolated(
+            module_file=self._impl_path,
+            fn_name="run",
+            args=[skill_input.objective, skill_input.context, skill_input.upstream_outputs],
+            expected_sha256=self._sha256,
+            security_checker=_audit_skill_code,
+        )
+        if not ok:
             return SkillOutput(
                 skill_name=self.definition.name,
                 success=False,
-                summary=f"Skill '{self.definition.name}' failed.",
-                error=f"{type(exc).__name__}: {exc}",
+                summary=f"Skill '{self.definition.name}' failed isolated execution.",
+                error=err or "Isolated execution error.",
             )
+        if not isinstance(artifacts, dict):
+            return SkillOutput(self.definition.name, False, "Skill implementation did not return dict.")
+        return SkillOutput(
+            skill_name=self.definition.name,
+            success=True,
+            summary=f"Executed skill '{self.definition.name}' successfully.",
+            artifacts=artifacts,
+            verified=True,
+            skill_artifact_verified=True,
+            user_task_outcome_verified=False,
+            verification_performed=True,
+            verification_evidence=["sha256_integrity:ok", "isolated_unittest:passed"],
+            verification_notes="Skill artifact passed integrity, static security, and staged tests; task-level fit depends on caller context.",
+        )
 
 
 class AutonomousSkillCreator:
@@ -102,6 +121,10 @@ class AutonomousSkillCreator:
         expected_artifact_keys: List[str],
         domain: str = "specialized",
     ) -> Dict[str, Any]:
+        # Validate slug BEFORE any staging directory lookup
+        if not _SKILL_SLUG_RE.fullmatch(name):
+            return {"built": False, "registered": False, "status": "rejected_invalid_name"}
+
         # Step 1: Detect capability gap
         gap = self._registry.detect_capability_gap(" ".join(triggers) + " " + purpose)
 
@@ -176,16 +199,20 @@ class AutonomousSkillCreator:
         skill_md_path = stage_dir / "SKILL.md"
         meta_path = stage_dir / "definition.json"
 
+        impl_sha256 = compute_code_sha256(implementation_code)
         impl_path.write_text(implementation_code, encoding="utf-8")
         test_path.write_text(tests_code, encoding="utf-8")
         skill_md_path.write_text(defn.to_skill_markdown(), encoding="utf-8")
-        meta_path.write_text(json.dumps(defn.__dict__, indent=2), encoding="utf-8")
+        meta_payload = dict(defn.__dict__)
+        meta_payload["sha256"] = impl_sha256
+        meta_path.write_text(json.dumps(meta_payload, indent=2), encoding="utf-8")
 
-        # Step 6: Run unit tests in subprocess
+        # Step 6: Run unit tests in `-E -s` subprocess with scrubbed minimal env
         try:
             proc = subprocess.run(
-                [sys.executable, "-m", "unittest", "test_skill.py", "-v"],
+                [sys.executable, "-E", "-s", "-m", "unittest", "test_skill.py", "-v"],
                 cwd=str(stage_dir),
+                env=minimal_subprocess_env(stage_dir),
                 capture_output=True,
                 text=True,
                 timeout=20,
@@ -207,17 +234,21 @@ class AutonomousSkillCreator:
                 "test_output": proc.stdout + "\n" + proc.stderr,
             }
 
-        # Step 7 (functional evaluation against sample_context)
-        try:
-            fn = self._load_run_fn(impl_path)
-            sample_out = fn(purpose, sample_context, {})
-        except Exception as exc:
+        # Step 7 (functional evaluation in isolated subprocess with SHA-256 + AST re-audit)
+        ok, sample_out, err = run_staged_callable_isolated(
+            module_file=impl_path,
+            fn_name="run",
+            args=[purpose, sample_context, {}],
+            expected_sha256=impl_sha256,
+            security_checker=_audit_skill_code,
+        )
+        if not ok:
             return {
                 "built": True,
                 "tests_passed": True,
                 "registered": False,
                 "status": "failed_evaluation",
-                "error": f"{type(exc).__name__}: {exc}",
+                "error": err or "Isolated evaluation failed.",
             }
         if not isinstance(sample_out, dict) or any(k not in sample_out for k in expected_artifact_keys):
             return {
@@ -256,14 +287,27 @@ class AutonomousSkillCreator:
         }
 
     def integrate_staged_skill(self, name: str, version: Optional[int] = None) -> Dict[str, Any]:
+        if not _SKILL_SLUG_RE.fullmatch(name):
+            raise ValueError(f"Invalid skill name '{name}'.")
         target_ver = version if version is not None else self._latest_version(name)
-        if target_ver is None:
-            raise FileNotFoundError(f"No staged versions found for skill '{name}'.")
-        stage_dir = self._staging_root / name / f"v{target_ver}"
+        if target_ver is None or not isinstance(target_ver, int) or isinstance(target_ver, bool) or target_ver < 1:
+            raise FileNotFoundError(f"No valid staged versions found for skill '{name}'.")
+        stage_dir = (self._staging_root / name / f"v{target_ver}").resolve()
+        if self._staging_root.resolve() not in stage_dir.parents:
+            raise ValueError(f"Staging path escape detected for skill '{name}' v{target_ver}.")
         meta_path = stage_dir / "definition.json"
         impl_path = stage_dir / "skill_impl.py"
         if not meta_path.exists() or not impl_path.exists():
             raise FileNotFoundError(f"Staged skill '{name}' v{target_ver} not found at {stage_dir}")
+
+        raw_def = json.loads(meta_path.read_text(encoding="utf-8"))
+        expected_sha = str(raw_def.pop("sha256", ""))
+        raw_code = impl_path.read_text(encoding="utf-8")
+        if not expected_sha or compute_code_sha256(raw_code) != expected_sha:
+            raise PermissionError(f"Integrity mismatch: staged skill '{name}' v{target_ver} modified outside staging.")
+        sec_findings = _audit_skill_code(raw_code)
+        if sec_findings:
+            raise PermissionError(f"Security re-audit failed for skill '{name}' v{target_ver}: {sec_findings}")
 
         auth = self._gate.evaluate(
             AuthorizationRequest(
@@ -277,10 +321,8 @@ class AutonomousSkillCreator:
         if not auth.allowed_autonomously:
             return {"registered": False, "status": "staged_pending_approval", "reason": auth.reason}
 
-        raw_def = json.loads(meta_path.read_text(encoding="utf-8"))
         defn = SkillDefinition(**raw_def)
-        fn = self._load_run_fn(impl_path)
-        self._registry.register(_GeneratedDynamicSkill(defn, fn))
+        self._registry.register(_GeneratedDynamicSkill(defn, impl_path, expected_sha))
         return {"registered": True, "version": target_ver, "status": "registered", "reason": auth.reason}
 
     def rollback_skill(self, name: str, target_version: int) -> Dict[str, Any]:
@@ -293,7 +335,11 @@ class AutonomousSkillCreator:
         return (latest + 1) if latest is not None else 1
 
     def _latest_version(self, name: str) -> Optional[int]:
-        skill_dir = self._staging_root / name
+        if not _SKILL_SLUG_RE.fullmatch(name):
+            return None
+        skill_dir = (self._staging_root / name).resolve()
+        if skill_dir != self._staging_root.resolve() and self._staging_root.resolve() not in skill_dir.parents:
+            return None
         if not skill_dir.exists():
             return None
         versions = [
@@ -302,14 +348,3 @@ class AutonomousSkillCreator:
             if p.is_dir() and p.name.startswith("v") and p.name[1:].isdigit()
         ]
         return max(versions) if versions else None
-
-    def _load_run_fn(
-        self, impl_path: Path
-    ) -> Callable[[str, Dict[str, Any], Dict[str, Any]], Dict[str, Any]]:
-        mod_name = f"zero_skills_staged_skill_{impl_path.parent.parent.name}_{impl_path.parent.name}"
-        spec = importlib.util.spec_from_file_location(mod_name, impl_path)
-        if spec is None or spec.loader is None:
-            raise ImportError(f"Unable to load {impl_path}")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return getattr(mod, "run")

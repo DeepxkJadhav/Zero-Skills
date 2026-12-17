@@ -130,6 +130,42 @@ class TestLearningPlatformAndEvaluation(unittest.TestCase):
         self.assertEqual(metrics["safety_and_auth_compliance"], 1.0)
         self.assertGreaterEqual(metrics["task_success_rate"], 0.9)
 
+    def test_v1_evolution_rollback_malformed_ledger_and_knowledge_staleness(self):
+        # 1. Rolling back a newly created (v1) procedure deletes it cleanly, and malformed ledger lines are tolerated
+        evo = EvolutionManager(workspace_root=self.ws, memory=self.memory)
+        create_res = evo.propose_and_apply_procedure_update(
+            name="brand_new_proc",
+            domain="technical",
+            new_steps=["probe", "verify"],
+            baseline_outcomes=[False, False, True],
+            candidate_outcomes=[True, True, True],
+            rationale="First version creation",
+        )
+        self.assertTrue(create_res["applied"])
+        self.assertEqual(create_res["previous_version"], 0)
+        self.assertIsNotNone(self.memory.procedural.get_procedure("brand_new_proc"))
+
+        # Append a corrupted line to the JSONL ledger and ensure reload tolerates it cleanly
+        ledger_path = self.ws / ".zero_state" / "evolution_ledger.jsonl"
+        with ledger_path.open("a", encoding="utf-8") as fh:
+            fh.write("{corrupted-json-line\n")
+
+        evo_reloaded = EvolutionManager(workspace_root=self.ws, memory=self.memory)
+        rb = evo_reloaded.rollback(create_res["evolution_id"])
+        self.assertTrue(rb["rolled_back"])
+        self.assertIsNone(self.memory.procedural.get_procedure("brand_new_proc"))
+
+        # 2. KnowledgeMaintenance reports stale non-verified claims and preserves unresolved verified conflicts
+        self.memory.semantic.add_fact("cache", "ttl", "60s", MemoryProvenance.HYPOTHESIS, 0.7)
+        self.memory.semantic.add_fact("python", "mode", "fast", MemoryProvenance.VERIFIED, 0.95)
+        self.memory.semantic.add_fact("python", "mode", "safe", MemoryProvenance.VERIFIED, 0.95)
+        maint = KnowledgeMaintenance()
+        audit = maint.audit(self.memory, stale_age_hours=0.0)
+        self.assertTrue(audit["stale_claims"])
+        self.assertEqual(len(audit["unresolved_verified_conflicts"]), 1)
+        repairs = maint.repair_contradictions(self.memory)
+        self.assertEqual(repairs["requires_reverification_count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

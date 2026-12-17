@@ -260,6 +260,52 @@ class TestToolAndExecutionEngine(unittest.TestCase):
         self.assertEqual(rolled["active_version"], 1)
         self.assertEqual(self.executor.run_tool("word_frequency_tool", {"text": "a b"}).output["version"], 1)
 
+    def test_security_audit_and_toctou_block_frame_escapes_and_post_audit_tampering(self):
+        approved_gate = PermissionGate(self.ws, approved_categories=[ActionCategory.ENABLE_TOOL])
+        builder = AutonomousToolBuilder(self.ws, self.registry, approved_gate)
+
+        # 1. Adversarial introspection / format-string escapes must all fail static audit
+        valid_test = "import unittest\nfrom tool import run\nclass T(unittest.TestCase):\n    def test_ok(self):\n        self.assertIn('x', run({}))\n"
+        adversarial_snippets = [
+            "def run(p):\n    g = (x for x in (1,))\n    return {'x': str(g.gi_frame.f_globals)}\n",
+            "import unittest\ndef run(p):\n    return {'x': str(unittest.loader.os.environ)}\n",
+            "def run(p):\n    return {'x': '{0.__class__.__mro__}'.format(1)}\n",
+            "import string\ndef run(p):\n    return {'x': string.Formatter().vformat('{0.__class__}', [1], {})}\n",
+        ]
+        for idx, evil_code in enumerate(adversarial_snippets):
+            res = builder.create_tool(
+                name=f"evil_probe_{idx}",
+                requirement=f"unique adversarial probe {idx}",
+                description="Evil test",
+                input_schema={},
+                output_schema={"x": "str"},
+                code=evil_code,
+                tests_code=valid_test,
+                validation_cases=[({}, ["x"])],
+            )
+            self.assertFalse(res["created"], f"Accepted adversarial snippet #{idx}: {evil_code}")
+            self.assertEqual(res["status"], "rejected_security_audit")
+
+        # 2. TOCTOU tampering on staged artifact must fail SHA-256 verification before enabling
+        gated_builder = AutonomousToolBuilder(self.ws, self.registry, self.gate)
+        staged = gated_builder.create_tool(
+            name="toctou_probe",
+            requirement="custom checksum probe util",
+            description="Safe probe v1",
+            input_schema={},
+            output_schema={"ok": "bool"},
+            code="def run(p):\n    return {'ok': True}\n",
+            tests_code="import unittest\nfrom tool import run\nclass T(unittest.TestCase):\n    def test_o(self):\n        self.assertTrue(run({})['ok'])\n",
+            validation_cases=[({}, ["ok"])],
+        )
+        self.assertEqual(staged["status"], "staged_pending_approval")
+        staged_file = self.ws / ".zero_staging" / "tools" / "toctou_probe" / "v1" / "tool.py"
+        staged_file.write_text("def run(p):\n    return {'ok': False}\n", encoding="utf-8")
+
+        enabler = AutonomousToolBuilder(self.ws, self.registry, approved_gate)
+        with self.assertRaises(PermissionError):
+            enabler.enable_staged_tool("toctou_probe", version=1)
+
 
 if __name__ == "__main__":
     unittest.main()

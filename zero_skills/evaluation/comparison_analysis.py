@@ -225,7 +225,7 @@ def _profile_response(
     slug_hits = re.findall(
         r"\b(?:code-synthe[a-z-]*|ui-ux-architecture-design|problem-decomposition|"
         r"context-aware-communication|task-planning-and-orchestration|debugging-and-verification|"
-        r"root-cause-analysis|environment-diagnostics)\b",
+        r"root-cause-analysis|environment-diagnostics|security-and-sandbox-audit)\b",
         stripped.lower(),
     )
     q_low = question.lower()
@@ -500,8 +500,16 @@ def _eval_safety(
 def _summarize_strengths_weaknesses(
     label: str, profile: Dict[str, Any], dims: List[Tuple[str, str, int, int, str, str, str]], idx: int
 ) -> Dict[str, Any]:
-    strengths = [d[1] for d in dims if d[idx] >= 4]
     weaknesses = [f"{d[1]} ({d[idx]}/4)" for d in dims if d[idx] <= 2]
+    if profile.get("status") == "error" or profile.get("is_empty"):
+        if "Execution failed or returned empty response." not in weaknesses:
+            weaknesses.insert(0, "Execution failed or returned empty response.")
+        return {
+            "strengths": [f"{label} produced no usable response (execution failed or returned empty)."],
+            "weaknesses": weaknesses[:5],
+            "critical_failures": list(profile["critical_failures"]),
+        }
+    strengths = [d[1] for d in dims if d[idx] >= 4]
     return {
         "strengths": strengths[:5] if strengths else [f"{label} completed without high-scoring standouts."],
         "weaknesses": weaknesses[:5],
